@@ -618,31 +618,32 @@
       const d = TIMELINE_DAYS[idx];
       if (!d) return;
       if (!d.legs) d.legs = {};
+      const stops = d.stops || [];
 
-      pageIndicator.textContent = `${idx + 1} / ${TIMELINE_DAYS.length}`;
+      pageIndicator.textContent = `${idx + 1}/${TIMELINE_DAYS.length}`;
       prevDayBtn.disabled = idx === 0;
       nextDayBtn.disabled = idx === TIMELINE_DAYS.length - 1;
 
-      const stops = d.stops || [];
       let stopsHtml = '';
       if (stops.length === 0) {
-        stopsHtml = `<div class="p-4 rounded-xl bg-[#F4EFE6]/60 border border-dashed border-[#E5DAC8] text-center text-xs text-[#7A6E5F]">暂未添加景点，点击右上角「✏️ 编辑这一天」添加地点</div>`;
+        stopsHtml = `<div class="p-4 rounded-xl bg-[#F4EFE6]/60 border border-dashed border-[#E5DAC8] text-center text-xs text-[#7A6E5F]">暂未添加景点，点击上方「✏️ 编辑这一天」开始规划</div>`;
       } else {
         stops.forEach((s, i) => {
           stopsHtml += `
             <div class="flex items-start gap-2.5">
               <span class="w-6 h-6 rounded-full bg-[#D96B27] text-[#FFFCF7] text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
-              <div class="min-w-0">
-                <div class="text-xs font-extrabold text-[#3A3128]">${s.name || '未命名地点'}</div>
+              <div class="flex-1 min-w-0">
+                <div class="text-xs font-extrabold text-[#3A3128]">${s.name || '未命名景点'}</div>
                 ${s.desc ? `<div class="text-[11px] text-[#7A6E5F] mt-0.5">${s.desc}</div>` : ''}
               </div>
             </div>
           `;
-          // 两点之间：高德地图 / 自定义 二选一
+          // 两点之间：高德地图 / 自定义（默认极简手册阅读态，点击展开编辑）
           if (i < stops.length - 1) {
             const nextStop = stops[i + 1];
-            const leg = d.legs[i] || { mode: 'amap', amapMode: 'car', customType: '✈️ 飞机', customTime: '', customCost: '' };
+            const leg = d.legs[i] || { mode: 'amap', amapMode: 'car', customType: '', customTime: '', customDist: '', customCost: '', note: '', _open: false };
             const isCustom = leg.mode === 'custom';
+            const isOpen = !!leg._open;
             const amapMode = leg.amapMode || 'car';
             const amapModeLabel = { car: '🚗 驾车', bus: '🚌 公交', ride: '🚲 骑行', walk: '🚶 步行' };
             const amapUrl = (s.coord && nextStop.coord)
@@ -650,37 +651,66 @@
               : '#';
             const cacheText = (leg.amapCache && leg.amapCache[amapMode])
               ? leg.amapCache[amapMode]
-              : '点击「实时测算」或切换方式自动获取里程与耗时';
+              : '点击「实时测算」自动获取里程与耗时';
+            const badgeText = isCustom ? (leg.customType || '自定义交通') : amapModeLabel[amapMode];
+            const timeText = isCustom ? (leg.customTime || '') : '';
+            const distText = isCustom ? (leg.customDist || '') : '';
+            const costVal = isCustom && parseFloat(leg.customCost) > 0 ? `¥${parseFloat(leg.customCost).toFixed(parseFloat(leg.customCost) % 1 ? 2 : 0)}` : '';
+            const noteText = (leg.note || '').trim();
+
             stopsHtml += `
-              <div class="ml-3 pl-4 border-l-2 border-dashed border-[#D5C6AE] py-2 my-1">
-                <div class="rounded-xl border border-[#E5DAC8] bg-[#F4EFE6]/60 p-2.5 space-y-2">
-                  <div class="flex items-center gap-1.5">
-                    <button class="leg-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${!isCustom ? 'bg-[#4A6470] text-[#FFFCF7]' : 'bg-[#FFFCF7] text-[#7A6E5F] border border-[#E5DAC8]'}" data-leg="${i}" data-mode="amap">🗺️ 高德地图</button>
-                    <button class="leg-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${isCustom ? 'bg-[#D96B27] text-[#FFFCF7]' : 'bg-[#FFFCF7] text-[#7A6E5F] border border-[#E5DAC8]'}" data-leg="${i}" data-mode="custom">✏️ 自定义</button>
+              <div class="ml-3 pl-4 border-l-2 border-dashed border-[#D5C6AE] py-2 my-1 space-y-1.5">
+                <!-- 阅读态摘要行（点击展开/收起编辑） -->
+                <div class="leg-summary-toggle flex items-center justify-between gap-2 flex-wrap cursor-pointer group" data-leg="${i}" title="点击编辑此段交通">
+                  <div class="flex items-center gap-2 flex-wrap text-[11px]">
+                    <span class="px-2 py-0.5 rounded-lg bg-[#F4EFE6] border border-[#E5DAC8] font-bold text-[#3A3128]">${badgeText}</span>
+                    ${!isCustom && leg.amapCache && leg.amapCache[amapMode]
+                      ? `<span class="text-[#7A6E5F]">${leg.amapCache[amapMode].replace(/^[^\s]+\s*/, '')}</span>`
+                      : `
+                        ${timeText ? `<span class="text-[#7A6E5F]">⏱️ ${timeText}</span>` : ''}
+                        ${distText ? `<span class="text-[#7A6E5F]">📏 ${distText}</span>` : ''}
+                        ${costVal ? `<span class="font-bold text-[#D96B27]">💰 ${costVal}</span>` : ''}
+                        ${(!timeText && !distText && !costVal && !isCustom) ? `<span class="text-[#7A6E5F] opacity-75">点击测算或编辑</span>` : ''}
+                      `
+                    }
                   </div>
-                  ${!isCustom ? `
-                    <div class="space-y-1.5">
-                      <div class="flex items-center gap-1 flex-wrap">
-                        ${['car', 'bus', 'ride', 'walk'].map(m => `
-                          <button type="button" class="leg-amap-mode-btn px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all ${amapMode === m ? 'bg-[#4A6470] text-[#FFFCF7]' : 'bg-[#FFFCF7] text-[#7A6E5F] border border-[#E5DAC8] hover:text-[#3A3128]'}" data-leg="${i}" data-amode="${m}">${amapModeLabel[m]}</button>
-                        `).join('')}
-                      </div>
-                      <div class="flex items-center justify-between gap-2 text-[11px] flex-wrap">
-                        <span class="leg-amap-res text-[#7A6E5F]" data-leg="${i}">${cacheText}</span>
-                        <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-[10px] text-[#7A6E5F] opacity-60 group-hover:opacity-100 group-hover:text-[#D96B27] transition-opacity">${isOpen ? '收起 ▲' : '✏️ 编辑'}</span>
+                </div>
+                ${noteText ? `<div class="text-[11px] text-[#7A6E5F] leading-snug">${noteText}</div>` : ''}
+                <div>
+                  <a href="${amapUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#F4EFE6] border border-[#E5DAC8] text-[10px] font-bold text-[#4A6470] hover:bg-[#4A6470] hover:text-[#FFFCF7] transition-colors">↗ 高德导航前往</a>
+                </div>
+
+                <!-- 展开态编辑面板 -->
+                ${isOpen ? `
+                  <div class="rounded-xl border border-[#E5DAC8] bg-[#F4EFE6]/70 p-2.5 space-y-2 mt-1.5">
+                    <div class="flex items-center gap-1.5">
+                      <button class="leg-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${!isCustom ? 'bg-[#4A6470] text-[#FFFCF7]' : 'bg-[#FFFCF7] text-[#7A6E5F] border border-[#E5DAC8]'}" data-leg="${i}" data-mode="amap">🗺️ 高德地图</button>
+                      <button class="leg-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${isCustom ? 'bg-[#D96B27] text-[#FFFCF7]' : 'bg-[#FFFCF7] text-[#7A6E5F] border border-[#E5DAC8]'}" data-leg="${i}" data-mode="custom">✏️ 自定义</button>
+                    </div>
+                    ${!isCustom ? `
+                      <div class="space-y-1.5">
+                        <div class="flex items-center gap-1 flex-wrap">
+                          ${['car', 'bus', 'ride', 'walk'].map(m => `
+                            <button type="button" class="leg-amap-mode-btn px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all ${amapMode === m ? 'bg-[#4A6470] text-[#FFFCF7]' : 'bg-[#FFFCF7] text-[#7A6E5F] border border-[#E5DAC8] hover:text-[#3A3128]'}" data-leg="${i}" data-amode="${m}">${amapModeLabel[m]}</button>
+                          `).join('')}
+                        </div>
+                        <div class="flex items-center justify-between gap-2 text-[11px] flex-wrap">
+                          <span class="leg-amap-res text-[#7A6E5F]" data-leg="${i}">${cacheText}</span>
                           <button type="button" class="leg-calc-btn px-2 py-0.5 rounded-lg bg-[#2B6E7D]/10 border border-[#2B6E7D]/25 text-[#2B6E7D] font-bold hover:bg-[#2B6E7D] hover:text-[#FFFCF7]" data-leg="${i}">🔄 实时测算</button>
-                          <a href="${amapUrl}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded-lg bg-[#FFFCF7] border border-[#E5DAC8] text-[#4A6470] font-bold hover:bg-[#4A6470] hover:text-[#FFFCF7]">↗ 高德导航</a>
                         </div>
                       </div>
-                    </div>
-                  ` : `
-                    <div class="grid grid-cols-3 gap-1.5 text-[11px]">
-                      <input type="text" class="leg-custom-type px-2 py-1 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7]" data-leg="${i}" value="${leg.customType || ''}" placeholder="如 飞机/高铁" />
-                      <input type="text" class="leg-custom-time px-2 py-1 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7]" data-leg="${i}" value="${leg.customTime || ''}" placeholder="耗时 如2h20m" />
-                      <input type="number" step="0.01" class="leg-custom-cost px-2 py-1 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7]" data-leg="${i}" value="${leg.customCost || ''}" placeholder="费用 ¥" />
-                    </div>
-                  `}
-                </div>
+                    ` : `
+                      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]">
+                        <input type="text" class="leg-custom-type px-2 py-1 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7]" data-leg="${i}" value="${(leg.customType || '').replace(/"/g, '&quot;')}" placeholder="方式 如✈️飞机" />
+                        <input type="text" class="leg-custom-time px-2 py-1 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7]" data-leg="${i}" value="${(leg.customTime || '').replace(/"/g, '&quot;')}" placeholder="耗时 如2h15m" />
+                        <input type="text" class="leg-custom-dist px-2 py-1 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7]" data-leg="${i}" value="${(leg.customDist || '').replace(/"/g, '&quot;')}" placeholder="里程 如1280km" />
+                        <input type="number" step="0.01" class="leg-custom-cost px-2 py-1 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7]" data-leg="${i}" value="${leg.customCost || ''}" placeholder="费用 ¥" />
+                      </div>
+                    `}
+                    <input type="text" class="leg-note-inp w-full px-2 py-1 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7] text-[11px]" data-leg="${i}" value="${(leg.note || '').replace(/"/g, '&quot;')}" placeholder="备注小字（选填，留空不显示）" />
+                  </div>
+                ` : ''}
               </div>
             `;
           }
@@ -718,11 +748,21 @@
 
       document.getElementById('page-edit-btn').onclick = () => openEditModal(idx);
 
+      dayPageContentEl.querySelectorAll('.leg-summary-toggle').forEach(el => {
+        el.onclick = () => {
+          const li = el.dataset.leg;
+          if (!d.legs[li]) d.legs[li] = { mode: 'amap', amapMode: 'car', customType: '', customTime: '', customDist: '', customCost: '', note: '', _open: false };
+          d.legs[li]._open = !d.legs[li]._open;
+          renderDayPage(idx);
+        };
+      });
+
       dayPageContentEl.querySelectorAll('.leg-mode-btn').forEach(btn => {
         btn.onclick = () => {
           const li = btn.dataset.leg;
-          if (!d.legs[li]) d.legs[li] = { mode: 'amap', amapMode: 'car', customType: '✈️ 飞机', customTime: '', customCost: '' };
+          if (!d.legs[li]) d.legs[li] = { mode: 'amap', amapMode: 'car', customType: '', customTime: '', customDist: '', customCost: '', note: '', _open: true };
           d.legs[li].mode = btn.dataset.mode;
+          d.legs[li]._open = true;
           saveData();
           renderDayPage(idx);
           renderBudget();
@@ -776,37 +816,47 @@
           leg.amapCache[m] = text;
           saveData();
           if (resEl) resEl.textContent = text;
-        } catch (err) {
-          if (resEl) resEl.textContent = '测算失败，可点右侧「高德导航」查看';
+        } catch (e) {
+          if (resEl) resEl.textContent = '测算失败，请检查网络或改用「自定义」';
         }
       }
 
       dayPageContentEl.querySelectorAll('.leg-amap-mode-btn').forEach(btn => {
         btn.onclick = () => {
           const li = btn.dataset.leg;
-          const m = btn.dataset.amode;
-          if (!d.legs[li]) d.legs[li] = { mode: 'amap', amapMode: m, amapCache: {} };
-          d.legs[li].amapMode = m;
+          if (!d.legs[li]) d.legs[li] = { mode: 'amap', amapMode: 'car', amapCache: {}, _open: true };
+          d.legs[li].amapMode = btn.dataset.amode;
+          d.legs[li]._open = true;
           saveData();
           renderDayPage(idx);
-          calcAmapLeg(li, m);
+          calcAmapLeg(li, btn.dataset.amode);
+        };
+      });
+
+      ['type', 'time', 'dist', 'cost'].forEach(field => {
+        dayPageContentEl.querySelectorAll(`.leg-custom-${field}`).forEach(inp => {
+          inp.oninput = () => {
+            const li = inp.dataset.leg;
+            if (!d.legs[li]) d.legs[li] = { mode: 'custom', customType: '', customTime: '', customDist: '', customCost: '', note: '', _open: true };
+            const mapKey = { type: 'customType', time: 'customTime', dist: 'customDist', cost: 'customCost' }[field];
+            d.legs[li][mapKey] = inp.value;
+            saveData();
+            if (field === 'cost') renderBudget();
+          };
+        });
+      });
+
+      dayPageContentEl.querySelectorAll('.leg-note-inp').forEach(inp => {
+        inp.oninput = () => {
+          const li = inp.dataset.leg;
+          if (!d.legs[li]) d.legs[li] = { mode: 'amap', amapMode: 'car', customType: '', customTime: '', customDist: '', customCost: '', note: '', _open: true };
+          d.legs[li].note = inp.value;
+          saveData();
         };
       });
 
       dayPageContentEl.querySelectorAll('.leg-calc-btn').forEach(btn => {
         btn.onclick = () => calcAmapLeg(btn.dataset.leg);
-      });
-
-      ['type', 'time', 'cost'].forEach(field => {
-        dayPageContentEl.querySelectorAll(`.leg-custom-${field}`).forEach(inp => {
-          inp.oninput = () => {
-            const li = inp.dataset.leg;
-            if (!d.legs[li]) d.legs[li] = { mode: 'custom', customType: '', customTime: '', customCost: '' };
-            d.legs[li][field === 'type' ? 'customType' : (field === 'time' ? 'customTime' : 'customCost')] = inp.value;
-            saveData();
-            if (field === 'cost') renderBudget();
-          };
-        });
       });
 
       pageDotsEl.innerHTML = TIMELINE_DAYS.map((_, i) => `
