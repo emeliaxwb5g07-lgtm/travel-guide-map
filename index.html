@@ -104,18 +104,6 @@
       transform: scale(1.18);
     }
 
-    .sub-pin {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 9999px;
-      color: #FFFCF7;
-      font-size: 10px;
-      font-weight: 700;
-      border: 2px solid #FFFCF7;
-      box-shadow: 0 3px 8px rgba(58, 49, 40, 0.25);
-    }
-
     @keyframes stampPulse {
       0% { box-shadow: 0 0 0 0 rgba(217, 107, 39, 0.55); }
       70% { box-shadow: 0 0 0 11px rgba(217, 107, 39, 0); }
@@ -281,21 +269,30 @@
         </div>
       </div>
 
-      <!-- Tab 2: 预算小账本 -->
+      <!-- Tab 2: 预算小账本（自动汇总 + 活账本） -->
       <div id="tab-budget" class="tab-panel hidden flex-1 overflow-y-auto custom-scroll p-4 space-y-4">
         <div class="bg-[#F4EFE6]/70 border border-[#E5DAC8] rounded-2xl p-4">
           <div class="flex items-center justify-between mb-3">
-            <h3 class="text-sm font-bold text-[#3A3128]">人均预算占比参考</h3>
-            <span class="stamp-tag text-[#4A6470] bg-[#4A6470]/5">自由行参考</span>
+            <div>
+              <h3 class="text-sm font-bold text-[#3A3128]">人均预算汇总</h3>
+              <div id="budget-total-text" class="text-xs font-extrabold text-[#D96B27] mt-0.5">总计：¥0（由各天行程自动汇总）</div>
+            </div>
+            <span class="stamp-tag text-[#4A6470] bg-[#4A6470]/5">实时联动</span>
           </div>
-          <div class="relative h-[210px] flex items-center justify-center">
+          <div class="relative h-[200px] flex items-center justify-center">
             <canvas id="budgetChart"></canvas>
           </div>
         </div>
         <div id="budget-breakdown-list" class="space-y-3"></div>
+        <div class="p-3 rounded-xl bg-[#F4EFE6]/60 border border-dashed border-[#D5C6AE] text-[11px] text-[#7A6E5F] leading-relaxed">
+          💡 <b>数据来源说明：</b><br />
+          • <b>大交通</b> = 所有天中「两点间 → 自定义交通」的费用总和；<br />
+          • <b>住宿 / 餐饮 / 门票与体验</b> = 各天「✏️ 编辑」中对应数字框的总和。<br />
+          修改任意一天的数据，这里的金额与环形图会自动重新计算。
+        </div>
       </div>
 
-      <!-- Tab 3: 清单 & 备注（通用化） -->
+      <!-- Tab 3: 清单 & 备注 -->
       <div id="tab-checklist" class="tab-panel hidden flex-1 overflow-y-auto custom-scroll p-4 space-y-4">
         <div>
           <h3 class="text-sm font-bold text-[#3A3128] mb-2.5 flex items-center gap-2">
@@ -338,7 +335,7 @@
     </aside>
   </main>
 
-  <!-- 自定义编辑弹窗（含内嵌“点外卖加地址”式地图选点器） -->
+  <!-- 自定义编辑弹窗 -->
   <div id="edit-modal" class="hidden fixed inset-0 z-[2000] bg-[#3A3128]/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
     <div class="bg-[#FFFCF7] border-2 border-[#E5DAC8] rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
       <div class="px-5 py-3.5 bg-[#F4EFE6] border-b border-[#E5DAC8] flex items-center justify-between">
@@ -351,7 +348,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="sm:col-span-2">
             <label class="block font-bold text-[#3A3128] mb-1">当日简短描述（显示在顶部导航 Day X · 描述）</label>
-            <input id="edit-date" type="text" placeholder="例如：抵达目的地 · 轻松逛吃（留空则只显示 Day X）" class="w-full px-3 py-2 rounded-xl border border-[#E5DAC8] bg-[#FFFCF7] focus:outline-none focus:border-[#4A6470]" />
+            <input id="edit-date" type="text" placeholder="例如：出发🚀（留空则只显示 Day X）" class="w-full px-3 py-2 rounded-xl border border-[#E5DAC8] bg-[#FFFCF7] focus:outline-none focus:border-[#4A6470]" />
           </div>
           <div>
             <label class="block font-bold text-[#3A3128] mb-1">小印章标签</label>
@@ -369,14 +366,36 @@
           <input id="edit-route" type="text" class="w-full px-3 py-2 rounded-xl border border-[#E5DAC8] bg-[#FFFCF7] focus:outline-none focus:border-[#4A6470]" />
         </div>
 
+        <!-- 拆分开的当日预算数字项（自动联动预算小账本） -->
+        <div class="p-3 rounded-xl bg-[#F4EFE6]/60 border border-[#E5DAC8] space-y-2">
+          <div class="font-bold text-[#3A3128] flex items-center justify-between">
+            <span>💰 当日分类预算（自动汇总至「预算小账本」）</span>
+            <span class="text-[10px] font-normal text-[#7A6E5F]">大交通费用请在两点间「自定义」填写</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-[#D96B27] mb-1">🏨 住宿 (¥)</label>
+              <input id="edit-cost-hotel" type="number" min="0" step="0.01" placeholder="0" class="w-full px-2.5 py-1.5 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7] font-mono focus:outline-none focus:border-[#D96B27]" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-[#2B6E7D] mb-1">🍜 餐饮 (¥)</label>
+              <input id="edit-cost-food" type="number" min="0" step="0.01" placeholder="0" class="w-full px-2.5 py-1.5 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7] font-mono focus:outline-none focus:border-[#2B6E7D]" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-[#7A6E5F] mb-1">🎫 门票与体验 (¥)</label>
+              <input id="edit-cost-ticket" type="number" min="0" step="0.01" placeholder="0" class="w-full px-2.5 py-1.5 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7] font-mono focus:outline-none focus:border-[#4A6470]" />
+            </div>
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block font-bold text-[#3A3128] mb-1">交通建议</label>
-            <input id="edit-transport" type="text" class="w-full px-3 py-2 rounded-xl border border-[#E5DAC8] bg-[#FFFCF7] focus:outline-none focus:border-[#4A6470]" />
+            <label class="block font-bold text-[#3A3128] mb-1">交通备注 / 建议</label>
+            <input id="edit-transport" type="text" placeholder="如：飞机起飞 16:15 落地 18:35" class="w-full px-3 py-2 rounded-xl border border-[#E5DAC8] bg-[#FFFCF7] focus:outline-none focus:border-[#4A6470]" />
           </div>
           <div>
-            <label class="block font-bold text-[#3A3128] mb-1">宿食与门票预算</label>
-            <input id="edit-budget" type="text" class="w-full px-3 py-2 rounded-xl border border-[#E5DAC8] bg-[#FFFCF7] focus:outline-none focus:border-[#4A6470]" />
+            <label class="block font-bold text-[#3A3128] mb-1">预算文字备注（选填）</label>
+            <input id="edit-budget" type="text" placeholder="如：含酒店押金/拼车说明" class="w-full px-3 py-2 rounded-xl border border-[#E5DAC8] bg-[#FFFCF7] focus:outline-none focus:border-[#4A6470]" />
           </div>
         </div>
 
@@ -479,7 +498,7 @@
       </div>
       <div class="p-5 space-y-3 text-xs">
         <p class="text-[#7A6E5F] leading-relaxed">
-          这条链接已把你的<b>全部行程、景点坐标、交通方式与备注</b>直接打包进网址里。以后换设备、清缓存或发给朋友，点开就能直接看到填好的完整攻略！
+          这条链接已把你的<b>全部行程、景点坐标、自定义交通/预算与备注</b>直接打包进网址里。以后换设备、清缓存或发给朋友，点开就能直接看到填好的完整攻略！
         </p>
         <textarea id="share-link-textarea" rows="3" readonly class="w-full p-2.5 rounded-xl border border-[#E5DAC8] bg-[#F4EFE6]/60 font-mono text-[11px] text-[#3A3128] break-all focus:outline-none"></textarea>
         <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -499,7 +518,7 @@
 
   <script>
     // =========================================================================
-    // 1. 常量与数据存储（从 0 开始的空白通用版）
+    // 1. 常量与数据存储
     // =========================================================================
     const DEFAULT_AMAP_KEY = '7fbbd8632230d57ef343c21b78094f09';
     const STORAGE_KEY = 'travel_handdrawn_guide_v3_blank';
@@ -518,17 +537,13 @@
         route: '暂未添加路线 · 点击编辑或使用地图搜索选点',
         transport: '待填写',
         budget: '待填写',
+        costHotel: 0,
+        costFood: 0,
+        costTicket: 0,
         stops: [],
         legs: [],
         tip: '待填写'
       }
-    ];
-
-    const BUDGET_ITEMS = [
-      { label: '大交通', value: 35, range: '待规划', color: '#4A6470', note: '机票 / 高铁 / 自驾油费过路费' },
-      { label: '住宿', value: 30, range: '待规划', color: '#D96B27', note: '酒店 / 民宿' },
-      { label: '餐饮', value: 20, range: '待规划', color: '#2B6E7D', note: '当地美食与日常补给' },
-      { label: '门票与体验', value: 15, range: '待规划', color: '#7A6E5F', note: '景区门票 / 接驳车 / 体验项目' }
     ];
 
     function encodePayloadToHash(obj) {
@@ -718,9 +733,10 @@
     }
 
     // =========================================================================
-    // 3. 右侧 Tab 切换（导览路线 / 预算小账本 / 清单 & 备注）
+    // 3. 右侧 Tab 切换
     // =========================================================================
-    let budgetRendered = false;
+    let budgetChartInstance = null;
+
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const target = btn.dataset.tab;
@@ -730,15 +746,14 @@
         btn.className = 'tab-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-[#FFFCF7] text-[#4A6470] shadow-sm border border-[#E5DAC8]';
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
         document.getElementById(`tab-${target}`).classList.remove('hidden');
-        if (target === 'budget' && !budgetRendered) {
+        if (target === 'budget') {
           renderBudgetChart();
-          budgetRendered = true;
         }
       });
     });
 
     // =========================================================================
-    // 4. 全部列表 & 逐日翻页手册
+    // 4. 全部列表 & 逐日翻页手册（两点间升级为「高德地图 / 自定义」双选项）
     // =========================================================================
     const timelineEl = document.getElementById('timeline-list-view');
     const pageViewEl = document.getElementById('timeline-page-view');
@@ -761,8 +776,17 @@
     function getLeg(item, legIdx) {
       if (!Array.isArray(item.legs)) item.legs = [];
       if (!item.legs[legIdx]) {
-        item.legs[legIdx] = { mode: 'car', distance: '', duration: '' };
+        item.legs[legIdx] = {
+          provider: 'amap', // 'amap' | 'custom'
+          mode: 'car',
+          distance: '',
+          duration: '',
+          customMode: '✈️ 飞机',
+          customDuration: '',
+          customCost: ''
+        };
       }
+      if (!item.legs[legIdx].provider) item.legs[legIdx].provider = 'amap';
       return item.legs[legIdx];
     }
 
@@ -860,29 +884,72 @@
             let legHtml = '';
             if (next) {
               const leg = getLeg(item, i);
-              const modeBtns = TRANSPORT_MODES.map(m => `
-                <button type="button" data-leg="${i}" data-mode="${m.id}" class="leg-mode-btn px-2 py-0.5 rounded-md text-[10px] font-bold transition-all ${leg.mode === m.id ? 'bg-[#4A6470] text-[#FFFCF7]' : 'bg-[#FFFCF7] text-[#7A6E5F] border border-[#E5DAC8] hover:border-[#4A6470]'}">
-                  ${m.icon} ${m.label}
-                </button>
-              `).join('');
-              const infoText = (leg.distance || leg.duration)
-                ? `<span class="font-bold text-[#D96B27]">${leg.distance || ''}${leg.distance && leg.duration ? ' · ' : ''}${leg.duration || ''}</span>`
-                : `<span class="text-[#7A6E5F]">点击「实时测算」或切换方式获取里程与耗时</span>`;
+              const isCustom = leg.provider === 'custom';
+
+              const providerToggle = `
+                <div class="flex items-center gap-1 bg-[#E5DAC8]/55 p-0.5 rounded-lg w-fit">
+                  <button type="button" data-leg="${i}" data-provider="amap" class="leg-provider-btn px-2 py-0.5 rounded-md text-[10px] font-bold transition-all ${!isCustom ? 'bg-[#FFFCF7] text-[#4A6470] shadow-sm' : 'text-[#7A6E5F] hover:text-[#3A3128]'}">
+                    🗺️ 高德地图
+                  </button>
+                  <button type="button" data-leg="${i}" data-provider="custom" class="leg-provider-btn px-2 py-0.5 rounded-md text-[10px] font-bold transition-all ${isCustom ? 'bg-[#FFFCF7] text-[#D96B27] shadow-sm' : 'text-[#7A6E5F] hover:text-[#3A3128]'}">
+                    ✏️ 自定义
+                  </button>
+                </div>
+              `;
+
+              let innerPanel = '';
+              if (!isCustom) {
+                const modeBtns = TRANSPORT_MODES.map(m => `
+                  <button type="button" data-leg="${i}" data-mode="${m.id}" class="leg-mode-btn px-2 py-0.5 rounded-md text-[10px] font-bold transition-all ${leg.mode === m.id ? 'bg-[#4A6470] text-[#FFFCF7]' : 'bg-[#FFFCF7] text-[#7A6E5F] border border-[#E5DAC8] hover:border-[#4A6470]'}">
+                    ${m.icon} ${m.label}
+                  </button>
+                `).join('');
+                const infoText = (leg.distance || leg.duration)
+                  ? `<span class="font-bold text-[#D96B27]">${leg.distance || ''}${leg.distance && leg.duration ? ' · ' : ''}${leg.duration || ''}</span>`
+                  : `<span class="text-[#7A6E5F]">点击「实时测算」或切换方式获取里程与耗时</span>`;
+                innerPanel = `
+                  <div class="flex items-center gap-1 flex-wrap">${modeBtns}</div>
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div>${infoText}</div>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" data-leg="${i}" class="leg-fetch-btn px-2 py-0.5 rounded-lg bg-[#D96B27]/10 text-[#D96B27] font-bold hover:bg-[#D96B27] hover:text-[#FFFCF7] transition-all">
+                        🔄 实时测算
+                      </button>
+                      <a href="${buildAmapNavUrl(s, next, leg.mode)}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded-lg bg-[#4A6470]/10 text-[#4A6470] font-bold hover:bg-[#4A6470] hover:text-[#FFFCF7] transition-all">
+                        ↗ 高德导航
+                      </a>
+                    </div>
+                  </div>
+                `;
+              } else {
+                const summaryCost = leg.customCost ? ` · ¥${leg.customCost}` : '';
+                innerPanel = `
+                  <div class="grid grid-cols-3 gap-1.5">
+                    <div>
+                      <div class="text-[9px] text-[#7A6E5F] mb-0.5">交通方式</div>
+                      <input type="text" data-leg="${i}" data-field="customMode" value="${leg.customMode || ''}" placeholder="如：飞机/高铁" class="leg-custom-input w-full px-1.5 py-1 rounded-md border border-[#E5DAC8] bg-[#FFFCF7] text-[10px] font-bold text-[#3A3128] focus:outline-none focus:border-[#D96B27]" />
+                    </div>
+                    <div>
+                      <div class="text-[9px] text-[#7A6E5F] mb-0.5">花费时间</div>
+                      <input type="text" data-leg="${i}" data-field="customDuration" value="${leg.customDuration || ''}" placeholder="如：2h20m" class="leg-custom-input w-full px-1.5 py-1 rounded-md border border-[#E5DAC8] bg-[#FFFCF7] text-[10px] text-[#3A3128] focus:outline-none focus:border-[#D96B27]" />
+                    </div>
+                    <div>
+                      <div class="text-[9px] text-[#7A6E5F] mb-0.5">交通费用 (¥)</div>
+                      <input type="number" min="0" step="0.01" data-leg="${i}" data-field="customCost" value="${leg.customCost || ''}" placeholder="0" class="leg-custom-input w-full px-1.5 py-1 rounded-md border border-[#E5DAC8] bg-[#FFFCF7] text-[10px] font-mono text-[#D96B27] font-bold focus:outline-none focus:border-[#D96B27]" />
+                    </div>
+                  </div>
+                  <div class="text-[10px] text-[#7A6E5F] flex justify-between items-center">
+                    <span>已自动计入「预算小账本 → 大交通」</span>
+                    <span class="font-bold text-[#D96B27]">${leg.customMode || ''} ${leg.customDuration || ''}${summaryCost}</span>
+                  </div>
+                `;
+              }
+
               legHtml = `
                 <div class="ml-3 pl-4 py-2 border-l-2 border-dashed border-[#D5C6AE]">
-                  <div class="p-2 rounded-xl bg-[#F4EFE6]/70 border border-[#E5DAC8] space-y-1.5 text-[11px]">
-                    <div class="flex items-center gap-1 flex-wrap">${modeBtns}</div>
-                    <div class="flex items-center justify-between gap-2 flex-wrap">
-                      <div class="leg-info-${i}">${infoText}</div>
-                      <div class="flex items-center gap-1.5">
-                        <button type="button" data-leg="${i}" class="leg-fetch-btn px-2 py-0.5 rounded-lg bg-[#D96B27]/10 text-[#D96B27] font-bold hover:bg-[#D96B27] hover:text-[#FFFCF7] transition-all">
-                          🔄 实时测算
-                        </button>
-                        <a href="${buildAmapNavUrl(s, next, leg.mode)}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded-lg bg-[#4A6470]/10 text-[#4A6470] font-bold hover:bg-[#4A6470] hover:text-[#FFFCF7] transition-all">
-                          ↗ 高德导航
-                        </a>
-                      </div>
-                    </div>
+                  <div class="p-2.5 rounded-xl bg-[#F4EFE6]/70 border border-[#E5DAC8] space-y-2 text-[11px]">
+                    ${providerToggle}
+                    ${innerPanel}
                   </div>
                 </div>
               `;
@@ -898,6 +965,11 @@
               ${legHtml}
             `;
           }).join('');
+
+      const dayCostTotal = (Number(item.costHotel) || 0) + (Number(item.costFood) || 0) + (Number(item.costTicket) || 0);
+      const dayCostSummary = dayCostTotal > 0
+        ? `住宿 ¥${Number(item.costHotel) || 0} · 餐饮 ¥${Number(item.costFood) || 0} · 门票 ¥${Number(item.costTicket) || 0}`
+        : (item.budget || '待填写');
 
       dayPageContentEl.innerHTML = `
         <div class="rounded-2xl border-2 border-[#E5DAC8] bg-[#FFFCF7] p-4 shadow-sm" style="border-top: 6px solid ${ACTIVE_DAY_COLOR};">
@@ -926,7 +998,7 @@
             </div>
             <div class="p-2.5 rounded-xl bg-[#F4EFE6]/70 border border-[#E5DAC8]">
               <span class="font-bold text-[#3A3128]">💰 当日预算：</span>
-              <span class="text-[#7A6E5F]">${item.budget || '待填写'}</span>
+              <span class="text-[#7A6E5F]">${dayCostSummary}</span>
             </div>
             <div class="p-2.5 rounded-xl bg-[#FFFCF7] border border-dashed border-[#D5C6AE] text-[#3A3128] leading-relaxed">
               💡 <b>导览贴士：</b>${item.tip || '待填写'}
@@ -937,7 +1009,33 @@
 
       dayPageContentEl.querySelector('.page-edit-btn').addEventListener('click', () => openEditModal(idx));
 
-      // 绑定交通方式切换 -> 自动触发高德实时测算
+      // 切换「高德地图 / 自定义」
+      dayPageContentEl.querySelectorAll('.leg-provider-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const legIdx = Number(btn.dataset.leg);
+          const leg = getLeg(item, legIdx);
+          leg.provider = btn.dataset.provider;
+          saveDaysToStorage();
+          renderDayPage(idx);
+          if (budgetChartInstance) renderBudgetChart();
+        });
+      });
+
+      // 自定义输入实时保存并更新预算账本
+      dayPageContentEl.querySelectorAll('.leg-custom-input').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const legIdx = Number(inp.dataset.leg);
+          const field = inp.dataset.field;
+          const leg = getLeg(item, legIdx);
+          leg[field] = inp.value;
+          saveDaysToStorage();
+          if (field === 'customCost' && budgetChartInstance) {
+            renderBudgetChart();
+          }
+        });
+      });
+
+      // 高德交通方式切换
       dayPageContentEl.querySelectorAll('.leg-mode-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
           const legIdx = Number(btn.dataset.leg);
@@ -963,7 +1061,7 @@
         });
       });
 
-      // 绑定手动「实时测算」按钮
+      // 手动实时测算
       dayPageContentEl.querySelectorAll('.leg-fetch-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
           const legIdx = Number(btn.dataset.leg);
@@ -1025,6 +1123,11 @@
     function renderTimelineList() {
       timelineEl.innerHTML = '';
       TIMELINE_DAYS.forEach((item, idx) => {
+        const dayCostTotal = (Number(item.costHotel) || 0) + (Number(item.costFood) || 0) + (Number(item.costTicket) || 0);
+        const dayCostSummary = dayCostTotal > 0
+          ? `住宿 ¥${Number(item.costHotel) || 0} · 餐饮 ¥${Number(item.costFood) || 0} · 门票 ¥${Number(item.costTicket) || 0}`
+          : (item.budget || '待填写');
+
         const card = document.createElement('div');
         card.className = 'cursor-pointer rounded-2xl border-2 border-[#E5DAC8] bg-[#FFFCF7] hover:shadow-md transition-all p-3.5 relative';
         card.style.borderLeftWidth = '5px';
@@ -1044,7 +1147,7 @@
           <div class="text-xs text-[#7A6E5F] mt-1 leading-relaxed">${item.route}</div>
           <div class="mt-2 pt-2 border-t border-dashed border-[#E5DAC8] flex flex-col gap-0.5 text-[11px]">
             <div class="font-semibold text-[#4A6470]">🚆 ${item.transport || '待填写'}</div>
-            <div class="text-[#7A6E5F]">💰 ${item.budget || '待填写'}</div>
+            <div class="text-[#7A6E5F]">💰 ${dayCostSummary}</div>
           </div>
         `;
         card.querySelector('.edit-day-btn').addEventListener('click', (e) => {
@@ -1060,7 +1163,7 @@
     }
 
     // =========================================================================
-    // 5. 编辑弹窗 + 内嵌“点外卖加地址”式地图选点器
+    // 5. 编辑弹窗 + 内嵌地图选点器
     // =========================================================================
     const editModal = document.getElementById('edit-modal');
     const editStopsContainer = document.getElementById('edit-stops-container');
@@ -1130,7 +1233,6 @@
         destroyInlinePicker();
       });
 
-      // 若输入框已有关键词，自动触发一次高德搜索列出候选项
       const q = nameInput.value.trim();
       if (q && q !== '新景点') {
         runInlineSearch(q, row);
@@ -1238,6 +1340,9 @@
       document.getElementById('edit-route').value = item.route || '';
       document.getElementById('edit-transport').value = item.transport || '';
       document.getElementById('edit-budget').value = item.budget || '';
+      document.getElementById('edit-cost-hotel').value = item.costHotel || '';
+      document.getElementById('edit-cost-food').value = item.costFood || '';
+      document.getElementById('edit-cost-ticket').value = item.costTicket || '';
       document.getElementById('edit-tip').value = item.tip || '';
       renderEditStops(item.stops || []);
       editModal.classList.remove('hidden');
@@ -1259,7 +1364,6 @@
       }));
       currentRows.push({ name: '', desc: '', coord: [35.0, 105.0] });
       renderEditStops(currentRows);
-      // 自动聚焦到新添加的地点名称输入框
       const allRows = editStopsContainer.querySelectorAll('.stop-edit-row');
       const lastRow = allRows[allRows.length - 1];
       if (lastRow) {
@@ -1276,6 +1380,9 @@
       const rawRoute = document.getElementById('edit-route').value.trim();
       item.transport = document.getElementById('edit-transport').value.trim() || '待填写';
       item.budget = document.getElementById('edit-budget').value.trim() || '待填写';
+      item.costHotel = Number(document.getElementById('edit-cost-hotel').value) || 0;
+      item.costFood = Number(document.getElementById('edit-cost-food').value) || 0;
+      item.costTicket = Number(document.getElementById('edit-cost-ticket').value) || 0;
       item.tip = document.getElementById('edit-tip').value.trim() || '待填写';
 
       const newStops = [...editStopsContainer.querySelectorAll('.stop-edit-row')].map(r => ({
@@ -1284,8 +1391,10 @@
         coord: [parseFloat(r.querySelector('.stop-lat').value) || 35.0, parseFloat(r.querySelector('.stop-lng').value) || 105.0]
       })).filter(s => s.name);
 
+      // 尽量保留已填写的 legs 自定义数据
+      const oldLegs = Array.isArray(item.legs) ? item.legs : [];
       item.stops = newStops;
-      item.legs = [];
+      item.legs = newStops.length > 1 ? newStops.slice(0, -1).map((_, i) => oldLegs[i] || null).filter(Boolean) : [];
 
       const stopNames = newStops.map(s => s.name);
       if (stopNames.length > 0 && (!rawRoute || rawRoute.includes('暂未添加路线') || rawRoute.includes('点击编辑'))) {
@@ -1305,13 +1414,14 @@
       renderOverviewLayer();
       renderDayTabsBar(!pageViewEl.classList.contains('hidden') ? editingIdx : -1);
       updateHeaderBadge();
+      if (budgetChartInstance) renderBudgetChart();
       if (!pageViewEl.classList.contains('hidden')) {
         renderDayPage(editingIdx);
       } else {
         safeFlyToBounds(getAllOverviewPoints(), { padding: [55, 55], maxZoom: 12, duration: 0.7 });
       }
       closeEditModal();
-      showToast('💾 已保存并更新地图！');
+      showToast('💾 已保存并同步更新预算账本！');
     });
 
     document.getElementById('delete-day-btn').addEventListener('click', () => {
@@ -1326,6 +1436,7 @@
       renderOverviewLayer();
       renderDayTabsBar(-1);
       updateHeaderBadge();
+      if (budgetChartInstance) renderBudgetChart();
       setTimelineMode('list');
       safeFlyToBounds(getAllOverviewPoints(), { padding: [55, 55], maxZoom: 12, duration: 0.7 });
       closeEditModal();
@@ -1342,6 +1453,9 @@
         route: '暂未添加路线 · 点击编辑或使用地图搜索选点',
         transport: '待填写',
         budget: '待填写',
+        costHotel: 0,
+        costFood: 0,
+        costTicket: 0,
         stops: [],
         legs: [],
         tip: '待填写'
@@ -1362,53 +1476,39 @@
       renderOverviewLayer();
       renderDayTabsBar(-1);
       updateHeaderBadge();
+      if (budgetChartInstance) renderBudgetChart();
       setTimelineMode('list');
       safeFlyToBounds([], {});
       showToast('↺ 已重置为空白起点');
     });
 
-    // 导出旅游手册分页图片（支持 PNG / JPG，整套分页或当前页）
+    // 导出旅游手册分页图片
     const exportImgModal = document.getElementById('export-img-modal');
     const closeExportImgModal = () => exportImgModal.classList.add('hidden');
     document.getElementById('export-img-btn').addEventListener('click', () => exportImgModal.classList.remove('hidden'));
     document.getElementById('close-export-img-modal').addEventListener('click', closeExportImgModal);
     document.getElementById('cancel-export-img-btn').addEventListener('click', closeExportImgModal);
 
-    function waitMs(ms) {
-      return new Promise(resolve => setTimeout(resolve, ms));
-    }
+    function waitMs(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 
     async function captureGuidePage(fileName, fmt, pageLabel) {
       const target = document.querySelector('main');
       const rawCanvas = await html2canvas(target, {
-        useCORS: true,
-        allowTaint: false,
-        scale: 2,
-        backgroundColor: '#FBF7F0',
+        useCORS: true, allowTaint: false, scale: 2, backgroundColor: '#FBF7F0',
         ignoreElements: (el) => el.id === 'toast' || el.id === 'edit-modal' || el.id === 'export-img-modal'
       });
-
-      // 合成旅游手册页眉与页脚（标题 + 页码）
-      const headerH = 96;
-      const footerH = 64;
+      const headerH = 96, footerH = 64;
       const out = document.createElement('canvas');
       out.width = rawCanvas.width;
       out.height = rawCanvas.height + headerH + footerH;
       const ctx = out.getContext('2d');
-
       ctx.fillStyle = '#FBF7F0';
       ctx.fillRect(0, 0, out.width, out.height);
-
-      // 页眉
       ctx.fillStyle = '#FFFCF7';
       ctx.fillRect(0, 0, out.width, headerH);
       ctx.strokeStyle = '#E5DAC8';
       ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(0, headerH);
-      ctx.lineTo(out.width, headerH);
-      ctx.stroke();
-
+      ctx.beginPath(); ctx.moveTo(0, headerH); ctx.lineTo(out.width, headerH); ctx.stroke();
       ctx.fillStyle = '#3A3128';
       ctx.font = 'bold 34px system-ui, -apple-system, sans-serif';
       ctx.fillText(titleEl.textContent.trim() || '旅行手绘导览图', 48, 58);
@@ -1417,16 +1517,11 @@
       ctx.textAlign = 'right';
       ctx.fillText(pageLabel, out.width - 48, 56);
       ctx.textAlign = 'left';
-
-      // 主体画面
       ctx.drawImage(rawCanvas, 0, headerH);
-
-      // 页脚
       ctx.fillStyle = '#7A6E5F';
       ctx.font = '22px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(`旅行手绘导览图 · ${pageLabel}`, out.width / 2, headerH + rawCanvas.height + 40);
-
       const ext = fmt === 'jpeg' ? 'jpg' : 'png';
       const mime = fmt === 'jpeg' ? 'image/jpeg' : 'image/png';
       const link = document.createElement('a');
@@ -1441,164 +1536,98 @@
       const baseName = titleEl.textContent.trim() || '旅行手绘导览图';
       const totalPages = TIMELINE_DAYS.length + 1;
       const btn = document.getElementById('confirm-export-img-btn');
-
-      btn.disabled = true;
-      btn.textContent = '导出中...';
+      btn.disabled = true; btn.textContent = '导出中...';
       closeExportImgModal();
-
       const wasPageMode = !pageViewEl.classList.contains('hidden');
       const prevIdx = currentDayIdx;
-
       try {
         if (scope === 'current') {
           const label = wasPageMode ? `第 ${currentDayIdx + 1} 天 · ${TIMELINE_DAYS[currentDayIdx].title}` : '行程总览页';
           const suffix = wasPageMode ? `Day${currentDayIdx + 1}` : '总览';
-          showToast('🖼️ 正在生成当前页图片...');
           await captureGuidePage(`${baseName}_${suffix}`, fmt, label);
           showToast(`✅ 已导出 ${suffix}.${fmt === 'jpeg' ? 'jpg' : 'png'}`);
         } else {
-          // 1. 先导总览页
-          showToast(`🖼️ 正在导出总览页 (1/${totalPages})...`);
-          setTimelineMode('list');
-          renderDayTabsBar(-1);
+          setTimelineMode('list'); renderDayTabsBar(-1);
           safeFlyToBounds(getAllOverviewPoints(), { padding: [55, 55], maxZoom: 12, duration: 0.1 });
           await waitMs(700);
           await captureGuidePage(`${baseName}_00_总览`, fmt, `总览页 (1 / ${totalPages})`);
           await waitMs(350);
-
-          // 2. 逐日导出手册页
           for (let i = 0; i < TIMELINE_DAYS.length; i++) {
             const pNum = i + 2;
-            showToast(`🖼️ 正在导出 Day ${i + 1} (${pNum}/${totalPages})...`);
-            setTimelineMode('page');
-            renderDayPage(i);
+            setTimelineMode('page'); renderDayPage(i);
             await waitMs(750);
             await captureGuidePage(`${baseName}_0${i + 1}_Day${i + 1}`, fmt, `Day ${i + 1} (${pNum} / ${totalPages})`);
             await waitMs(350);
           }
-
-          // 恢复原视图
           currentDayIdx = prevIdx;
-          if (wasPageMode) {
-            setTimelineMode('page');
-            renderDayPage(prevIdx);
-          } else {
-            setTimelineMode('list');
-            renderDayTabsBar(-1);
-            safeFlyToBounds(getAllOverviewPoints(), { padding: [55, 55], maxZoom: 12, duration: 0.2 });
-          }
+          if (wasPageMode) { setTimelineMode('page'); renderDayPage(prevIdx); }
+          else { setTimelineMode('list'); renderDayTabsBar(-1); safeFlyToBounds(getAllOverviewPoints(), { padding: [55, 55], maxZoom: 12, duration: 0.2 }); }
           showToast(`✅ 已导出整套 ${totalPages} 页旅游手册！`);
         }
       } catch (err) {
         showToast('⚠️ 导出失败，请稍后重试');
       } finally {
-        btn.disabled = false;
-        btn.textContent = '开始导出';
+        btn.disabled = false; btn.textContent = '开始导出';
       }
     });
 
     document.getElementById('export-json-btn').addEventListener('click', () => {
-      const payload = {
-        title: titleEl.textContent.trim(),
-        subtitle: subtitleEl.textContent.trim(),
-        notes: notesArea.value,
-        days: TIMELINE_DAYS
-      };
+      const payload = { title: titleEl.textContent.trim(), subtitle: subtitleEl.textContent.trim(), notes: notesArea.value, days: TIMELINE_DAYS };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${payload.title || '旅行攻略'}.json`;
-      a.click();
+      const a = document.createElement('a'); a.href = url; a.download = `${payload.title || '旅行攻略'}.json`; a.click();
       URL.revokeObjectURL(url);
       showToast('💾 已导出攻略 JSON 文件');
     });
 
     document.getElementById('import-json-input').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
+      const file = e.target.files[0]; if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
         try {
           const data = JSON.parse(reader.result);
           if (Array.isArray(data.days) && data.days.length > 0) {
-            TIMELINE_DAYS.length = 0;
-            data.days.forEach(d => TIMELINE_DAYS.push(d));
+            TIMELINE_DAYS.length = 0; data.days.forEach(d => TIMELINE_DAYS.push(d));
             if (data.title) titleEl.textContent = data.title;
             if (data.subtitle) subtitleEl.textContent = data.subtitle;
-            if (typeof data.notes === 'string') {
-              notesArea.value = data.notes;
-              localStorage.setItem(NOTES_STORAGE_KEY, data.notes);
-            }
-            saveMeta();
-            saveDaysToStorage();
-            currentDayIdx = 0;
-            renderTimelineList();
-            renderOverviewLayer();
-            renderDayTabsBar(-1);
-            updateHeaderBadge();
+            if (typeof data.notes === 'string') { notesArea.value = data.notes; localStorage.setItem(NOTES_STORAGE_KEY, data.notes); }
+            saveMeta(); saveDaysToStorage();
+            currentDayIdx = 0; renderTimelineList(); renderOverviewLayer(); renderDayTabsBar(-1); updateHeaderBadge();
+            if (budgetChartInstance) renderBudgetChart();
             safeFlyToBounds(getAllOverviewPoints(), { padding: [55, 55], maxZoom: 12 });
             showToast('📂 导入成功！');
-          } else {
-            showToast('⚠️ 文件格式不正确');
-          }
-        } catch (err) {
-          showToast('⚠️ 解析 JSON 失败');
-        }
+          } else { showToast('⚠️ 文件格式不正确'); }
+        } catch (err) { showToast('⚠️ 解析 JSON 失败'); }
       };
       reader.readAsText(file);
     });
 
-    // 专属分享链接生成与复制
+    // 分享链接
     const shareModal = document.getElementById('share-link-modal');
     const shareTextarea = document.getElementById('share-link-textarea');
     const shareLenEl = document.getElementById('share-link-len');
-    const closeShareModal = () => shareModal.classList.add('hidden');
-    document.getElementById('close-share-modal').addEventListener('click', closeShareModal);
+    document.getElementById('close-share-modal').addEventListener('click', () => shareModal.classList.add('hidden'));
 
     document.getElementById('share-link-btn').addEventListener('click', () => {
-      const payload = {
-        title: titleEl.textContent.trim(),
-        subtitle: subtitleEl.textContent.trim(),
-        notes: notesArea.value,
-        days: TIMELINE_DAYS
-      };
-      const encoded = encodePayloadToHash(payload);
-      const baseUrl = window.location.href.split('#')[0];
-      const fullUrl = `${baseUrl}#data=${encoded}`;
+      const payload = { title: titleEl.textContent.trim(), subtitle: subtitleEl.textContent.trim(), notes: notesArea.value, days: TIMELINE_DAYS };
+      const fullUrl = `${window.location.href.split('#')[0]}#data=${encodePayloadToHash(payload)}`;
       shareTextarea.value = fullUrl;
       shareLenEl.textContent = `链接长度：${fullUrl.length} 字符`;
       shareModal.classList.remove('hidden');
       shareTextarea.select();
-      try {
-        document.execCommand('copy');
-        showToast('🔗 专属分享链接已生成并复制！');
-      } catch (e) {
-        showToast('🔗 专属链接已生成，请点击复制按钮');
-      }
+      try { document.execCommand('copy'); showToast('🔗 专属分享链接已生成并复制！'); } catch (e) {}
     });
 
     document.getElementById('copy-share-link-btn').addEventListener('click', () => {
       shareTextarea.select();
-      try {
-        document.execCommand('copy');
-        showToast('✅ 已复制到剪贴板！');
-      } catch (e) {
-        showToast('请手动长按或 Ctrl+C 复制');
-      }
+      try { document.execCommand('copy'); showToast('✅ 已复制到剪贴板！'); } catch (e) {}
     });
 
-    // 一键将长链接转为短链接（is.gd 优先，失败自动回退 TinyURL）
     document.getElementById('shorten-link-btn').addEventListener('click', async () => {
       const btn = document.getElementById('shorten-link-btn');
       const longUrl = shareTextarea.value.trim();
-      if (!longUrl) return;
-      if (longUrl.startsWith('https://is.gd/') || longUrl.startsWith('https://tinyurl.com/')) {
-        showToast('已经是短链接啦！');
-        return;
-      }
-      btn.disabled = true;
-      btn.textContent = '转换中...';
+      if (!longUrl || longUrl.startsWith('https://is.gd/') || longUrl.startsWith('https://tinyurl.com/')) return;
+      btn.disabled = true; btn.textContent = '转换中...';
       try {
         let shortUrl = '';
         try {
@@ -1606,60 +1635,96 @@
           const data = await res.json();
           if (data && data.shorturl) shortUrl = data.shorturl;
         } catch (e) {}
-
         if (!shortUrl) {
           const res2 = await fetch(`https://tinyurl.com/api-create.php?url=${encodeURIComponent(longUrl)}`);
           const text = (await res2.text()).trim();
           if (text.startsWith('http')) shortUrl = text;
         }
-
         if (shortUrl) {
           shareTextarea.value = shortUrl;
-          shareLenEl.textContent = `短链已生成（${shortUrl.length} 字符）· 点开自动还原完整攻略`;
+          shareLenEl.textContent = `短链已生成（${shortUrl.length} 字符）`;
           shareTextarea.select();
           try { document.execCommand('copy'); } catch (e) {}
           showToast('⚡ 短链接已生成并复制！');
-        } else {
-          showToast('⚠️ 短链接口暂不可用，请先用原长链接');
-        }
-      } catch (err) {
-        showToast('⚠️ 转换失败（网络/跨域限制），原长链接仍可直接用');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '⚡ 转短链接';
-      }
+        } else { showToast('⚠️ 短链接口暂不可用，请先用原长链接'); }
+      } catch (err) { showToast('⚠️ 转换失败，原长链接仍可直接用'); }
+      finally { btn.disabled = false; btn.textContent = '⚡ 转短链接'; }
     });
 
     // =========================================================================
-    // 6. 预算小账本环形图
+    // 6. 预算小账本（自动汇总大交通、住宿、餐饮、门票与体验）
     // =========================================================================
-    function renderBudgetChart() {
-      const ctx = document.getElementById('budgetChart').getContext('2d');
-      new Chart(ctx, {
-        type: 'doughnut',
-        data: {
-          labels: BUDGET_ITEMS.map(d => d.label),
-          datasets: [{
-            data: BUDGET_ITEMS.map(d => d.value),
-            backgroundColor: BUDGET_ITEMS.map(d => d.color),
-            borderWidth: 3,
-            borderColor: '#FFFCF7',
-            hoverOffset: 8
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: '60%',
-          plugins: { legend: { display: false } }
-        }
+    function computeBudgetTotals() {
+      let transport = 0, hotel = 0, food = 0, ticket = 0;
+      TIMELINE_DAYS.forEach(d => {
+        hotel += Number(d.costHotel) || 0;
+        food += Number(d.costFood) || 0;
+        ticket += Number(d.costTicket) || 0;
+        (d.legs || []).forEach(leg => {
+          if (leg && leg.provider === 'custom') {
+            transport += Number(leg.customCost) || 0;
+          }
+        });
       });
+      return {
+        transport: Math.round(transport * 100) / 100,
+        hotel: Math.round(hotel * 100) / 100,
+        food: Math.round(food * 100) / 100,
+        ticket: Math.round(ticket * 100) / 100
+      };
+    }
+
+    function renderBudgetChart() {
+      const totals = computeBudgetTotals();
+      const grandTotal = totals.transport + totals.hotel + totals.food + totals.ticket;
+      document.getElementById('budget-total-text').textContent =
+        grandTotal > 0 ? `总计：¥${grandTotal.toLocaleString()}（由各天行程实时汇总）` : '总计：¥0（请在行程中填写预算数字）';
+
+      const items = [
+        { label: '大交通', value: totals.transport, color: '#4A6470', note: '由两点间「自定义交通」费用自动汇总' },
+        { label: '住宿', value: totals.hotel, color: '#D96B27', note: '由各天「编辑 → 住宿 (¥)」自动汇总' },
+        { label: '餐饮', value: totals.food, color: '#2B6E7D', note: '由各天「编辑 → 餐饮 (¥)」自动汇总' },
+        { label: '门票与体验', value: totals.ticket, color: '#7A6E5F', note: '由各天「编辑 → 门票与体验 (¥)」自动汇总' }
+      ];
+
+      const chartData = grandTotal > 0 ? items.map(i => i.value) : [35, 30, 20, 15];
+      const ctx = document.getElementById('budgetChart').getContext('2d');
+      if (budgetChartInstance) {
+        budgetChartInstance.data.datasets[0].data = chartData;
+        budgetChartInstance.update();
+      } else {
+        budgetChartInstance = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: items.map(d => d.label),
+            datasets: [{
+              data: chartData,
+              backgroundColor: items.map(d => d.color),
+              borderWidth: 3,
+              borderColor: '#FFFCF7',
+              hoverOffset: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '60%',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (c) => grandTotal > 0 ? ` ¥${items[c.dataIndex].value} (${Math.round(items[c.dataIndex].value / grandTotal * 100)}%)` : ' 暂未录入金额'
+                }
+              }
+            }
+          }
+        });
+      }
 
       const listEl = document.getElementById('budget-breakdown-list');
       listEl.innerHTML = '';
-      const total = BUDGET_ITEMS.reduce((s, d) => s + d.value, 0);
-      BUDGET_ITEMS.forEach(d => {
-        const pct = Math.round((d.value / total) * 100);
+      items.forEach(d => {
+        const pct = grandTotal > 0 ? Math.round((d.value / grandTotal) * 100) : 0;
         const row = document.createElement('div');
         row.className = 'space-y-1';
         row.innerHTML = `
@@ -1668,10 +1733,10 @@
               <span class="w-2.5 h-2.5 rounded-full" style="background:${d.color};"></span>
               ${d.label}
             </span>
-            <span class="font-extrabold text-[#3A3128]">${d.range}</span>
+            <span class="font-extrabold text-[#3A3128]">${d.value > 0 ? `¥${d.value.toLocaleString()} (${pct}%)` : '待填写'}</span>
           </div>
           <div class="w-full h-2.5 bg-[#F4EFE6] border border-[#E5DAC8] rounded-full overflow-hidden">
-            <div class="h-full rounded-full" style="width:${pct}%;background:${d.color};"></div>
+            <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%;background:${d.color};"></div>
           </div>
           <div class="text-[11px] text-[#7A6E5F]">${d.note}</div>
         `;
