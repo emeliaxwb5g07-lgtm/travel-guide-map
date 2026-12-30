@@ -4,756 +4,570 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>旅行手绘导览图</title>
-
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Leaflet.js CSS & JS（国内高速 CDN） -->
+  <!-- Leaflet 地图库（BootCDN 国内直连） -->
   <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
   <script src="https://cdn.bootcdn.net/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-
-  <!-- Chart.js（国内高速 CDN） -->
+  <!-- Chart.js 图表库（BootCDN 国内直连） -->
   <script src="https://cdn.bootcdn.net/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-
-  <!-- html2canvas（国内高速 CDN，用于导出长图/分页图片） -->
+  <!-- html2canvas 导出图片 -->
   <script src="https://cdn.bootcdn.net/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-
   <style>
-    /* 暖米纸张肌理底色 */
     body {
       background-color: #FBF7F0;
-      background-image:
-        radial-gradient(rgba(74, 100, 112, 0.04) 1px, transparent 0),
-        radial-gradient(rgba(217, 107, 39, 0.03) 1px, transparent 0);
-      background-size: 28px 28px;
-      background-position: 0 0, 14px 14px;
       color: #3A3128;
-      font-family: system-ui, -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-      -webkit-font-smoothing: antialiased;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
     }
-
-    /* 手绘折页卡片质感 */
     .brochure-card {
       background: #FFFCF7;
       border: 1.5px solid #E5DAC8;
-      box-shadow: 0 4px 14px -4px rgba(58, 49, 40, 0.08), 0 1px 0 rgba(255, 255, 255, 0.9) inset;
+      box-shadow: 0 4px 14px -4px rgba(58, 49, 40, 0.08);
     }
-
-    /* 印章标签 */
     .stamp-tag {
       border: 1.5px dashed currentColor;
       font-weight: 700;
-      letter-spacing: 0.03em;
-      transform: rotate(-1.5deg);
-      display: inline-flex;
-      align-items: center;
       padding: 1px 7px;
       border-radius: 6px;
       font-size: 10px;
-      line-height: 1.4;
-    }
-
-    /* 自定义滚动条 */
-    .custom-scroll::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    .custom-scroll::-webkit-scrollbar-track {
-      background: #F4EFE6;
-      border-radius: 999px;
-    }
-    .custom-scroll::-webkit-scrollbar-thumb {
-      background: #D5C6AE;
-      border-radius: 999px;
-    }
-    .custom-scroll::-webkit-scrollbar-thumb:hover {
-      background: #BAA78A;
-    }
-
-    /* 明信片风 Leaflet 弹窗 */
-    .leaflet-popup-content-wrapper {
-      background: #FFFCF7;
-      border-radius: 16px;
-      box-shadow: 0 12px 26px -6px rgba(58, 49, 40, 0.22);
-      border: 2px solid #E5DAC8;
-      padding: 2px;
-    }
-    .leaflet-popup-content {
-      margin: 12px 14px;
-      color: #3A3128;
-    }
-    .leaflet-popup-tip {
-      background: #FFFCF7;
-      border: 1px solid #E5DAC8;
-    }
-
-    /* 地图邮戳圆形徽章 */
-    .scenic-pin {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      justify-content: center;
-      border-radius: 9999px;
-      color: #FFFCF7;
-      font-weight: 800;
-      font-size: 11px;
+      transform: rotate(-1deg);
+    }
+    .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #F4EFE6; border-radius: 99px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #D5C6AE; border-radius: 99px; }
+    .scenic-pin {
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 9999px; color: #FFFCF7; font-weight: 800; font-size: 11px;
       border: 2.5px solid #FFFCF7;
       box-shadow: 0 4px 10px rgba(58, 49, 40, 0.30);
-      transition: transform 0.2s ease;
     }
-    .scenic-pin:hover {
-      transform: scale(1.18);
+    .leaflet-popup-content-wrapper {
+      background: #FFFCF7; border-radius: 14px; border: 2px solid #E5DAC8;
     }
-
-    @keyframes stampPulse {
-      0% { box-shadow: 0 0 0 0 rgba(217, 107, 39, 0.55); }
-      70% { box-shadow: 0 0 0 11px rgba(217, 107, 39, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(217, 107, 39, 0); }
-    }
-    .pin-active {
-      animation: stampPulse 1.5s infinite;
-    }
-
-    .legend-line {
-      display: inline-block;
-      width: 24px;
-      height: 0;
-      vertical-align: middle;
-    }
-
-    /* 内嵌选点地图中心十字准星 */
-    .picker-pin-overlay {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -100%);
-      z-index: 600;
-      pointer-events: none;
-      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+    .leaflet-popup-content { margin: 10px 12px; color: #3A3128; }
+    .crosshair-wrap {
+      position: absolute; inset: 0; pointer-events: none;
+      display: flex; align-items: center; justify-content: center; z-index: 600;
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- 顶部 Header -->
-  <header class="bg-[#FFFCF7]/95 backdrop-blur border-b-2 border-[#E5DAC8] sticky top-0 z-[1000] shadow-sm">
-    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <!-- 主标题与副标题 -->
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-[#4A6470] border-2 border-[#FFFCF7] shadow flex items-center justify-center text-[#FFFCF7] shrink-0">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+  <!-- 顶部导航栏 -->
+  <header class="bg-[#FFFCF7]/95 backdrop-blur border-b-2 border-[#E5DAC8] sticky top-0 z-[1000]">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-2.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-[#4A6470] border-2 border-[#FFFCF7] shadow flex items-center justify-center text-[#FFFCF7] shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
             </svg>
           </div>
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h1 id="trip-title-display" contenteditable="true" title="点击直接修改攻略标题" class="text-lg sm:text-xl font-extrabold text-[#3A3128] tracking-wide font-serif outline-none focus:ring-2 focus:ring-[#4A6470]/30 rounded px-1 -ml-1">
-                旅行手绘导览图
-              </h1>
-            </div>
-            <p id="trip-subtitle-display" contenteditable="true" title="点击直接修改副标题" class="text-xs text-[#7A6E5F] mt-0.5 font-medium outline-none focus:ring-2 focus:ring-[#4A6470]/30 rounded px-1 -ml-1">
-              点击任意天数「✏️ 编辑」或「➕ 新增」自由规划目的地 · 内置高德实时路线与导航
-            </p>
+          <div class="min-w-0">
+            <h1 id="header-title" contenteditable="true" title="点击修改标题" class="text-base sm:text-lg font-extrabold text-[#3A3128] truncate outline-none focus:bg-[#F4EFE6] rounded px-1 -ml-1">旅行手绘导览图</h1>
+            <p id="header-subtitle" contenteditable="true" title="点击修改副标题" class="text-[11px] text-[#7A6E5F] truncate outline-none focus:bg-[#F4EFE6] rounded px-1 -ml-1">点击任意天数「✏️ 编辑」或「+ 新增」自由规划目的地 · 支持高德搜索联想与地图选点</p>
           </div>
         </div>
-
-        <!-- 紧凑行程摘要胶囊 + 导入导出 -->
-        <div class="flex items-center gap-2 flex-wrap">
-          <div id="header-days-badge" class="px-3 py-1.5 rounded-full bg-[#F4EFE6] border border-[#E5DAC8] text-xs font-bold text-[#3A3128]">
-            🗓️ 0天 <span class="font-normal text-[#7A6E5F]">0晚</span>
-          </div>
-          <button id="share-link-btn" type="button" class="px-3 py-1.5 rounded-full bg-[#D96B27] border border-[#D96B27] text-xs font-bold text-[#FFFCF7] hover:opacity-90 transition-all shadow-sm">
-            🔗 分享链接
-          </button>
-          <button id="export-img-btn" type="button" class="px-3 py-1.5 rounded-full bg-[#4A6470]/10 border border-[#4A6470]/25 text-xs font-bold text-[#4A6470] hover:bg-[#4A6470] hover:text-[#FFFCF7] transition-all">
-            🖼️ 导出图片
-          </button>
-          <button id="export-json-btn" type="button" class="px-3 py-1.5 rounded-full bg-[#2B6E7D]/10 border border-[#2B6E7D]/25 text-xs font-bold text-[#2B6E7D] hover:bg-[#2B6E7D] hover:text-[#FFFCF7] transition-all">
-            💾 导出攻略
-          </button>
-          <label class="px-3 py-1.5 rounded-full bg-[#D96B27]/10 border border-[#D96B27]/25 text-xs font-bold text-[#D96B27] hover:bg-[#D96B27] hover:text-[#FFFCF7] transition-all cursor-pointer">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span id="header-days-badge" class="px-2.5 py-1 rounded-full bg-[#F4EFE6] border border-[#E5DAC8] text-[11px] font-bold text-[#3A3128]">🗓️ 1天 0晚</span>
+          <button id="share-btn" class="px-3 py-1.5 rounded-full bg-[#D96B27] text-[#FFFCF7] text-[11px] font-bold shadow-sm hover:opacity-90">🔗 分享链接</button>
+          <button id="export-img-btn" class="px-3 py-1.5 rounded-full bg-[#4A6470]/10 border border-[#4A6470]/25 text-[#4A6470] text-[11px] font-bold hover:bg-[#4A6470]/20">🖼️ 导出图片</button>
+          <button id="export-json-btn" class="px-3 py-1.5 rounded-full bg-[#2B6E7D]/10 border border-[#2B6E7D]/25 text-[#2B6E7D] text-[11px] font-bold hover:bg-[#2B6E7D]/20">💾 导出攻略</button>
+          <label class="px-3 py-1.5 rounded-full bg-[#D9822B]/10 border border-[#D9822B]/25 text-[#D9822B] text-[11px] font-bold hover:bg-[#D9822B]/20 cursor-pointer">
             📂 导入攻略
             <input id="import-json-input" type="file" accept=".json" class="hidden" />
           </label>
+          <button id="reset-all-btn" class="px-2.5 py-1.5 rounded-full bg-[#F4EFE6] border border-[#E5DAC8] text-[#7A6E5F] text-[11px] font-bold hover:text-[#C0483D]" title="清空本地缓存恢复空白模板">↺ 重置</button>
         </div>
       </div>
-
-      <!-- 第三排：总览折页 + 按天动态生成切换栏 -->
-      <div id="day-tabs-bar" class="mt-3 pt-2.5 border-t border-dashed border-[#E5DAC8] flex items-center gap-1.5 overflow-x-auto custom-scroll pb-0.5">
-        <!-- JS 动态渲染 -->
-      </div>
+      <!-- 顶部天数快捷标签 -->
+      <div id="day-tabs-bar" class="mt-2 pt-2 border-t border-dashed border-[#E5DAC8] flex items-center gap-1.5 overflow-x-auto custom-scroll pb-0.5"></div>
     </div>
   </header>
 
-  <!-- 主体折页区域：左地图 + 右侧导览册 -->
-  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row gap-4">
-
-    <!-- 左侧：景区交互地图 -->
-    <section class="w-full lg:w-[60%] xl:w-[63%] flex flex-col">
-      <div class="relative brochure-card rounded-2xl overflow-hidden flex-1 min-h-[430px] lg:min-h-[620px]">
-        <div id="map" class="w-full h-full min-h-[430px] lg:min-h-[620px]"></div>
-
-        <!-- 左下角统一简洁图例卡 -->
-        <div class="absolute bottom-4 left-4 z-[500] bg-[#FFFCF7]/95 backdrop-blur border-2 border-[#E5DAC8] rounded-2xl px-3.5 py-2.5 shadow-md text-[11px] text-[#3A3128] space-y-1.5">
-          <div class="font-bold text-[#3A3128] border-b border-dashed border-[#E5DAC8] pb-1 mb-1">导览图例</div>
-          <div class="flex items-center gap-2">
-            <span class="legend-line" style="border-top: 2.5px dashed #4A6470;"></span>
-            <span>全部行程路线（总览态）</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="legend-line" style="border-top: 3.5px solid #D96B27;"></span>
-            <span>当天高亮路线（分天预览态）</span>
-          </div>
+  <!-- 主体：左地图 + 右面板 -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row gap-3.5">
+    <!-- 左侧地图 -->
+    <section class="w-full lg:w-[58%] xl:w-[62%] flex flex-col">
+      <div class="relative brochure-card rounded-2xl overflow-hidden flex-1 min-h-[400px] lg:min-h-[600px]">
+        <div id="map" class="w-full h-full min-h-[400px] lg:min-h-[600px]"></div>
+        <div id="zone-badge" class="absolute top-3 right-3 z-[500] bg-[#3A3128]/90 text-[#FFFCF7] text-[11px] font-semibold px-3 py-1.5 rounded-full shadow">
+          🗺️ 总览折页
         </div>
-
-        <!-- 右上角当前分区铭牌 -->
-        <div id="zone-badge" class="absolute top-4 right-4 z-[500] bg-[#3A3128]/90 text-[#FFFCF7] text-xs font-semibold px-3.5 py-1.5 rounded-full shadow border border-[#E5DAC8]/40">
-          总览折页 · 点击邮戳查看景点明信片
+        <div class="absolute bottom-3 left-3 z-[500] bg-[#FFFCF7]/95 border border-[#E5DAC8] rounded-xl px-3 py-2 text-[11px] shadow space-y-1">
+          <div class="font-bold">导览图例</div>
+          <div class="flex items-center gap-2"><span class="inline-block w-5 border-t-2 border-dashed border-[#4A6470]"></span><span>全程概览路线</span></div>
+          <div class="flex items-center gap-2"><span class="inline-block w-5 border-t-[3px] border-[#D96B27]"></span><span>当日高亮路线</span></div>
         </div>
       </div>
     </section>
 
-    <!-- 右侧：可切换手册面板 -->
-    <aside class="w-full lg:w-[40%] xl:w-[37%] brochure-card rounded-2xl flex flex-col overflow-hidden lg:h-[calc(100vh-148px)] min-h-[540px]">
-      <!-- 书签式 Tab 切换栏 -->
-      <div class="grid grid-cols-3 border-b-2 border-[#E5DAC8] bg-[#F4EFE6] p-1.5 gap-1.5">
-        <button data-tab="timeline" class="tab-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-[#FFFCF7] text-[#4A6470] shadow-sm border border-[#E5DAC8]">
-          导览路线
-        </button>
-        <button data-tab="budget" class="tab-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold text-[#7A6E5F] hover:text-[#3A3128] transition-all">
-          预算小账本
-        </button>
-        <button data-tab="checklist" class="tab-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold text-[#7A6E5F] hover:text-[#3A3128] transition-all">
-          清单 &amp; 备注
-        </button>
+    <!-- 右侧导览册面板 -->
+    <aside id="right-panel" class="w-full lg:w-[42%] xl:w-[38%] brochure-card rounded-2xl flex flex-col overflow-hidden lg:h-[calc(100vh-135px)] min-h-[540px]">
+      <!-- Tab 切换 -->
+      <div class="grid grid-cols-3 border-b-2 border-[#E5DAC8] bg-[#F4EFE6] p-1.5 gap-1.5 shrink-0">
+        <button data-tab="timeline" class="tab-btn py-2 rounded-xl text-xs font-bold bg-[#FFFCF7] text-[#4A6470] shadow-sm border border-[#E5DAC8]">导览路线</button>
+        <button data-tab="budget" class="tab-btn py-2 rounded-xl text-xs font-semibold text-[#7A6E5F]">预算小账本</button>
+        <button data-tab="notes" class="tab-btn py-2 rounded-xl text-xs font-semibold text-[#7A6E5F]">清单 & 备注</button>
       </div>
 
       <!-- Tab 1: 导览路线 -->
       <div id="tab-timeline" class="tab-panel flex-1 flex flex-col overflow-hidden">
-        <!-- 视图切换条 -->
-        <div class="px-3.5 pt-2.5 pb-2 border-b border-dashed border-[#E5DAC8] bg-[#F4EFE6]/50 flex items-center justify-between gap-2 shrink-0 flex-wrap">
-          <div class="flex items-center gap-1.5 bg-[#E5DAC8]/45 p-1 rounded-xl">
-            <button id="mode-list-btn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FFFCF7] text-[#3A3128] shadow-sm transition-all">
-              ☰ 全部列表
-            </button>
-            <button id="mode-page-btn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#7A6E5F] hover:text-[#3A3128] transition-all">
-              📖 逐日翻页手册
-            </button>
+        <div class="px-3.5 py-2 border-b border-dashed border-[#E5DAC8] bg-[#F4EFE6]/50 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-1 bg-[#E5DAC8]/50 p-1 rounded-xl">
+            <button id="mode-list-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FFFCF7] text-[#3A3128] shadow-sm">☰ 全部列表</button>
+            <button id="mode-page-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#7A6E5F]">📖 逐日翻页</button>
           </div>
           <div class="flex items-center gap-1.5">
-            <button id="add-day-btn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#4A6470]/10 text-[#4A6470] border border-[#4A6470]/25 hover:bg-[#4A6470] hover:text-[#FFFCF7] transition-all">
-              ➕ 新增
-            </button>
-            <button id="reset-data-btn" type="button" title="恢复默认示例" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-[#7A6E5F] border border-[#E5DAC8] bg-[#FFFCF7] hover:text-[#D96B27] transition-all">
-              ↺ 重置
-            </button>
+            <span id="page-indicator" class="hidden text-[11px] font-bold text-[#7A6E5F]">1/1</span>
+            <button id="add-day-btn" class="px-2.5 py-1 rounded-lg bg-[#4A6470] text-[#FFFCF7] text-[11px] font-bold hover:opacity-90">+ 新增一天</button>
           </div>
-          <span id="page-indicator" class="hidden text-[11px] font-bold text-[#7A6E5F] w-full text-right">第 1 / 4 页</span>
         </div>
-
-        <!-- 模式 A：全部日期列表 -->
+        <!-- 列表视图 -->
         <div id="timeline-list-view" class="flex-1 overflow-y-auto custom-scroll p-3.5 space-y-2.5"></div>
-
-        <!-- 模式 B：逐日翻页手册 -->
+        <!-- 翻页视图 -->
         <div id="timeline-page-view" class="hidden flex-1 flex flex-col overflow-hidden">
-          <div id="day-page-content" class="flex-1 overflow-y-auto custom-scroll p-4"></div>
-          <div class="px-4 py-3 border-t-2 border-[#E5DAC8] bg-[#F4EFE6] flex items-center justify-between gap-3 shrink-0">
-            <button id="prev-day-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-[#FFFCF7] border border-[#E5DAC8] text-xs font-bold text-[#3A3128] hover:bg-[#3A3128] hover:text-[#FFFCF7] transition-all disabled:opacity-40 disabled:pointer-events-none">
-              ← 上一页
-            </button>
-            <div id="page-dots" class="flex items-center gap-1 overflow-x-auto max-w-[170px] py-1"></div>
-            <button id="next-day-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-[#3A3128] border border-[#3A3128] text-xs font-bold text-[#FFFCF7] hover:bg-[#D96B27] hover:border-[#D96B27] transition-all disabled:opacity-40 disabled:pointer-events-none">
-              下一页 →
-            </button>
+          <div id="day-page-content" class="flex-1 overflow-y-auto custom-scroll p-3.5"></div>
+          <div class="px-4 py-2.5 border-t-2 border-[#E5DAC8] bg-[#F4EFE6] flex items-center justify-between gap-2 shrink-0">
+            <button id="prev-day-btn" class="px-3 py-1.5 rounded-xl bg-[#FFFCF7] border border-[#E5DAC8] text-xs font-bold disabled:opacity-40">← 上一页</button>
+            <div id="page-dots" class="flex items-center gap-1 overflow-x-auto max-w-[160px] py-1"></div>
+            <button id="next-day-btn" class="px-3 py-1.5 rounded-xl bg-[#3A3128] text-[#FFFCF7] text-xs font-bold disabled:opacity-40">下一页 →</button>
           </div>
         </div>
       </div>
 
-      <!-- Tab 2: 预算小账本（自动汇总 + 活账本） -->
-      <div id="tab-budget" class="tab-panel hidden flex-1 overflow-y-auto custom-scroll p-4 space-y-4">
-        <div class="bg-[#F4EFE6]/70 border border-[#E5DAC8] rounded-2xl p-4">
-          <div class="flex items-center justify-between mb-3">
+      <!-- Tab 2: 预算小账本（按笔录入 + 自动分摊 + 双视角） -->
+      <div id="tab-budget" class="tab-panel hidden flex-1 overflow-y-auto custom-scroll p-3.5 space-y-3.5">
+        <!-- 视角切换 -->
+        <div class="flex items-center justify-between gap-2 bg-[#F4EFE6] p-1 rounded-xl border border-[#E5DAC8]">
+          <button id="budget-view-cat" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-[#FFFCF7] text-[#3A3128] shadow-sm">📊 分类汇总</button>
+          <button id="budget-view-day" class="flex-1 py-1.5 rounded-lg text-xs font-semibold text-[#7A6E5F]">📅 按日开销</button>
+        </div>
+
+        <!-- 总计卡片 -->
+        <div class="rounded-2xl border border-[#E5DAC8] bg-[#F4EFE6]/60 p-3.5 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] text-[#7A6E5F] font-semibold">当前行程预估总花销</div>
+            <div id="budget-total-amount" class="text-2xl font-extrabold text-[#3A3128] mt-0.5">¥0</div>
+          </div>
+          <button id="toggle-ledger-form-btn" class="px-3 py-1.5 rounded-xl bg-[#D96B27] text-[#FFFCF7] text-xs font-bold shadow-sm hover:opacity-90">+ 记一笔</button>
+        </div>
+
+        <!-- 记一笔表单（支持跨天均摊） -->
+        <div id="ledger-form" class="hidden rounded-2xl border-2 border-[#D96B27]/40 bg-[#FFFCF7] p-3 space-y-2.5 text-xs">
+          <div class="grid grid-cols-2 gap-2">
             <div>
-              <h3 class="text-sm font-bold text-[#3A3128]">人均预算汇总</h3>
-              <div id="budget-total-text" class="text-xs font-extrabold text-[#D96B27] mt-0.5">总计：¥0（由各天行程自动汇总）</div>
+              <label class="text-[10px] text-[#7A6E5F] font-bold">分类</label>
+              <select id="lg-cat" class="w-full mt-0.5 px-2 py-1.5 rounded-lg border border-[#E5DAC8] bg-[#FBF7F0]">
+                <option value="stay">🏨 住宿</option>
+                <option value="food">🍜 餐饮</option>
+                <option value="ticket">🎫 门票与体验</option>
+                <option value="transport">🚄 大交通（补记）</option>
+              </select>
             </div>
-            <span class="stamp-tag text-[#4A6470] bg-[#4A6470]/5">实时联动</span>
+            <div>
+              <label class="text-[10px] text-[#7A6E5F] font-bold">金额 (¥)</label>
+              <input id="lg-amount" type="number" step="0.01" placeholder="如 218.88" class="w-full mt-0.5 px-2 py-1.5 rounded-lg border border-[#E5DAC8] bg-[#FBF7F0]" />
+            </div>
           </div>
-          <div class="relative h-[200px] flex items-center justify-center">
-            <canvas id="budgetChart"></canvas>
+          <div>
+            <label class="text-[10px] text-[#7A6E5F] font-bold">名称 / 说明</label>
+            <input id="lg-title" type="text" placeholder="如：青旅3晚连住 / 故宫门票 / 全程餐饮预估" class="w-full mt-0.5 px-2 py-1.5 rounded-lg border border-[#E5DAC8] bg-[#FBF7F0]" />
+          </div>
+          <div class="space-y-1.5">
+            <label class="text-[10px] text-[#7A6E5F] font-bold flex items-center justify-between">
+              <span>分摊天数（用于「按日开销」自动均摊）</span>
+              <label class="flex items-center gap-1 cursor-pointer text-[#3A3128]">
+                <input id="lg-scope-all" type="checkbox" class="accent-[#D96B27]" />
+                <span>全程均摊</span>
+              </label>
+            </label>
+            <div id="lg-day-range-wrap" class="flex items-center gap-2 text-xs">
+              <span class="text-[#7A6E5F] font-bold shrink-0">Day</span>
+              <input id="lg-day-start" type="number" min="1" value="1" class="flex-1 px-2 py-1.5 rounded-lg border border-[#E5DAC8] bg-[#FBF7F0] text-center font-bold" />
+              <span class="text-[#7A6E5F] font-bold">—</span>
+              <span class="text-[#7A6E5F] font-bold shrink-0">Day</span>
+              <input id="lg-day-end" type="number" min="1" value="1" class="flex-1 px-2 py-1.5 rounded-lg border border-[#E5DAC8] bg-[#FBF7F0] text-center font-bold" />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-1">
+            <button id="cancel-ledger-btn" class="px-3 py-1 rounded-lg bg-[#F4EFE6] text-[#7A6E5F] font-bold">取消</button>
+            <button id="save-ledger-btn" class="px-3 py-1 rounded-lg bg-[#4A6470] text-[#FFFCF7] font-bold">保存这笔</button>
           </div>
         </div>
-        <div id="budget-breakdown-list" class="space-y-3"></div>
-        <div class="p-3 rounded-xl bg-[#F4EFE6]/60 border border-dashed border-[#D5C6AE] text-[11px] text-[#7A6E5F] leading-relaxed">
-          💡 <b>数据来源说明：</b><br />
-          • <b>大交通</b> = 所有天中「两点间 → 自定义交通」的费用总和；<br />
-          • <b>住宿 / 餐饮 / 门票与体验</b> = 各天「✏️ 编辑」中对应数字框的总和。<br />
-          修改任意一天的数据，这里的金额与环形图会自动重新计算。
+
+        <!-- 分类汇总视图 -->
+        <div id="budget-cat-panel" class="space-y-3.5">
+          <div class="bg-[#F4EFE6]/50 border border-[#E5DAC8] rounded-2xl p-3">
+            <div class="relative h-[180px] flex items-center justify-center">
+              <canvas id="budgetChart"></canvas>
+            </div>
+          </div>
+          <div id="budget-breakdown-list" class="space-y-2.5"></div>
+          <div class="border-t border-dashed border-[#E5DAC8] pt-3">
+            <div class="text-xs font-bold text-[#3A3128] mb-2">账本明细（含两点间自定义大交通）</div>
+            <div id="ledger-items-list" class="space-y-2 text-xs"></div>
+          </div>
         </div>
+
+        <!-- 按日开销视图 -->
+        <div id="budget-day-panel" class="hidden space-y-2.5"></div>
       </div>
 
       <!-- Tab 3: 清单 & 备注 -->
-      <div id="tab-checklist" class="tab-panel hidden flex-1 overflow-y-auto custom-scroll p-4 space-y-4">
-        <div>
-          <h3 class="text-sm font-bold text-[#3A3128] mb-2.5 flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#4A6470]"></span>
-            出行必做清单
-          </h3>
-          <div class="space-y-2.5 text-xs">
-            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-[#E5DAC8] bg-[#F4EFE6]/60 cursor-pointer hover:bg-[#F4EFE6]">
-              <input type="checkbox" class="mt-0.5 w-4 h-4 accent-[#4A6470]" />
-              <div>
-                <div class="font-bold text-[#4A6470]">证件与预约确认</div>
-                <div class="text-[#7A6E5F] mt-0.5">确认身份证、驾照、景区门票预约及酒店入住信息。</div>
-              </div>
-            </label>
-            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-[#E5DAC8] bg-[#F4EFE6]/60 cursor-pointer hover:bg-[#F4EFE6]">
-              <input type="checkbox" class="mt-0.5 w-4 h-4 accent-[#4A6470]" />
-              <div>
-                <div class="font-bold text-[#4A6470]">大交通与当地接驳</div>
-                <div class="text-[#7A6E5F] mt-0.5">核对高铁/航班时间，提前确认自驾租车、包车或接驳方式。</div>
-              </div>
-            </label>
-            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-[#E5DAC8] bg-[#F4EFE6]/60 cursor-pointer hover:bg-[#F4EFE6]">
-              <input type="checkbox" class="mt-0.5 w-4 h-4 accent-[#D96B27]" />
-              <div>
-                <div class="font-bold text-[#D96B27]">天气与随身装备</div>
-                <div class="text-[#7A6E5F] mt-0.5">出行前查看目的地天气预报，备齐衣物、充电宝与常用药品。</div>
-              </div>
-            </label>
+      <div id="tab-notes" class="tab-panel hidden flex-1 overflow-y-auto custom-scroll p-3.5 space-y-4">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold text-[#3A3128]">✅ 行前 / 全程通用清单</div>
+              <div class="text-[10px] text-[#7A6E5F]">适合放抢票、证件、防寒装备等全局事项（单日细节请写到对应 Day 的备注里）</div>
+            </div>
           </div>
+          <div class="flex gap-1.5">
+            <input id="new-checklist-input" type="text" placeholder="添加一项清单，如：提前7天抢故宫门票" class="flex-1 px-2.5 py-1.5 rounded-lg border border-[#E5DAC8] bg-[#FBF7F0] text-xs" />
+            <button id="add-checklist-btn" type="button" class="px-3 py-1.5 rounded-lg bg-[#4A6470] text-[#FFFCF7] text-xs font-bold shrink-0">+ 添加</button>
+          </div>
+          <div id="global-checklist" class="space-y-1.5 text-xs"></div>
         </div>
-
-        <div>
-          <h3 class="text-sm font-bold text-[#3A3128] mb-2 flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#D96B27]"></span>
-            美食 / 打卡备忘录（自动保存）
-          </h3>
-          <textarea id="trip-notes-area" rows="7" placeholder="在这里记下想吃的餐厅、必买特产、拍照机位或注意事项，会自动保存在浏览器本地..." class="w-full p-3 rounded-xl border border-[#E5DAC8] bg-[#FFFCF7] text-xs text-[#3A3128] leading-relaxed focus:outline-none focus:border-[#4A6470]"></textarea>
+        <div class="pt-3 border-t border-dashed border-[#E5DAC8] space-y-2">
+          <div class="text-xs font-bold text-[#3A3128]">📝 全程总备忘录（自动保存）</div>
+          <textarea id="free-notes" rows="8" placeholder="记录跨天通用信息，如集合点、紧急联系人、餐厅收藏、注意事项..." class="w-full p-3 rounded-xl border border-[#E5DAC8] bg-[#FBF7F0] text-xs leading-relaxed focus:outline-none focus:border-[#4A6470]"></textarea>
         </div>
       </div>
     </aside>
   </main>
 
-  <!-- 自定义编辑弹窗 -->
-  <div id="edit-modal" class="hidden fixed inset-0 z-[2000] bg-[#3A3128]/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-[#FFFCF7] border-2 border-[#E5DAC8] rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
-      <div class="px-5 py-3.5 bg-[#F4EFE6] border-b border-[#E5DAC8] flex items-center justify-between">
-        <h3 id="edit-modal-title" class="font-extrabold text-sm sm:text-base text-[#3A3128]">✏️ 编辑行程</h3>
-        <button id="close-edit-modal" type="button" class="w-7 h-7 rounded-full bg-[#FFFCF7] border border-[#E5DAC8] text-[#7A6E5F] hover:text-[#D96B27] font-bold">×</button>
+  <!-- 编辑 Day X 行程弹窗（不含每日预算数字框，已与账本解耦） -->
+  <div id="edit-modal" class="hidden fixed inset-0 z-[2000] bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-3">
+    <div class="bg-[#FFFCF7] border-2 border-[#E5DAC8] rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[#E5DAC8] bg-[#F4EFE6] flex items-center justify-between shrink-0">
+        <h2 id="edit-modal-title" class="text-sm sm:text-base font-extrabold text-[#3A3128]">✏️ 编辑行程</h2>
+        <button id="close-edit-modal" class="w-7 h-7 rounded-full bg-[#FFFCF7] border border-[#E5DAC8] text-[#7A6E5F] font-bold hover:text-[#3A3128]">×</button>
       </div>
-
-      <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4 text-xs flex-1">
-        <!-- 基本信息 -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="sm:col-span-2">
-            <label class="block font-bold text-[#3A3128] mb-1">当日简短描述（显示在顶部导航 Day X · 描述）</label>
-            <input id="edit-date" type="text" placeholder="例如：出发🚀（留空则只显示 Day X）" class="w-full px-3 py-2 rounded-xl border border-[#E5DAC8] bg-[#FFFCF7] focus:outline-none focus:border-[#4A6470]" />
-          </div>
-          <div>
-            <label class="block font-bold text-[#3A3128] mb-1">小印章标签</label>
-            <input id="edit-stamp" type="text" placeholder="例如：自由行" class="w-full px-3 py-2 rounded-xl border border-[#E5DAC8] bg-[#FFFCF7] focus:outline-none focus:border-[#4A6470]" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block font-bold text-[#3A3128] mb-1">当日主题标题</label>
-          <input id="edit-title" type="text" class="w-full px-3 py-2 rounded-xl border border-[#E5DAC8] bg-[#FFFCF7] focus:outline-none focus:border-[#4A6470]" />
-        </div>
-
-        <div>
-          <label class="block font-bold text-[#3A3128] mb-1">路线摘要</label>
-          <input id="edit-route" type="text" class="w-full px-3 py-2 rounded-xl border border-[#E5DAC8] bg-[#FFFCF7] focus:outline-none focus:border-[#4A6470]" />
-        </div>
-
-        <!-- 拆分开的当日预算数字项（自动联动预算小账本） -->
-        <div class="p-3 rounded-xl bg-[#F4EFE6]/60 border border-[#E5DAC8] space-y-2">
-          <div class="font-bold text-[#3A3128] flex items-center justify-between">
-            <span>💰 当日分类预算（自动汇总至「预算小账本」）</span>
-            <span class="text-[10px] font-normal text-[#7A6E5F]">大交通费用请在两点间「自定义」填写</span>
-          </div>
-          <div class="grid grid-cols-3 gap-2.5">
-            <div>
-              <label class="block text-[11px] font-bold text-[#D96B27] mb-1">🏨 住宿 (¥)</label>
-              <input id="edit-cost-hotel" type="number" min="0" step="0.01" placeholder="0" class="w-full px-2.5 py-1.5 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7] font-mono focus:outline-none focus:border-[#D96B27]" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-[#2B6E7D] mb-1">🍜 餐饮 (¥)</label>
-              <input id="edit-cost-food" type="number" min="0" step="0.01" placeholder="0" class="w-full px-2.5 py-1.5 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7] font-mono focus:outline-none focus:border-[#2B6E7D]" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-[#7A6E5F] mb-1">🎫 门票与体验 (¥)</label>
-              <input id="edit-cost-ticket" type="number" min="0" step="0.01" placeholder="0" class="w-full px-2.5 py-1.5 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7] font-mono focus:outline-none focus:border-[#4A6470]" />
-            </div>
-          </div>
-        </div>
-
+      <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-3 text-xs">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block font-bold text-[#3A3128] mb-1">交通备注 / 建议</label>
-            <input id="edit-transport" type="text" placeholder="如：飞机起飞 16:15 落地 18:35" class="w-full px-3 py-2 rounded-xl border border-[#E5DAC8] bg-[#FFFCF7] focus:outline-none focus:border-[#4A6470]" />
+            <label class="font-bold text-[#7A6E5F]">当日简短描述（显示在顶部标签）</label>
+            <input id="edit-date" type="text" placeholder="如：出发 / 市区游" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E5DAC8] bg-[#FBF7F0]" />
           </div>
           <div>
-            <label class="block font-bold text-[#3A3128] mb-1">预算文字备注（选填）</label>
-            <input id="edit-budget" type="text" placeholder="如：含酒店押金/拼车说明" class="w-full px-3 py-2 rounded-xl border border-[#E5DAC8] bg-[#FFFCF7] focus:outline-none focus:border-[#4A6470]" />
+            <label class="font-bold text-[#7A6E5F]">小印章标签</label>
+            <input id="edit-stamp" type="text" placeholder="如：自由行 / 必抢票" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E5DAC8] bg-[#FBF7F0]" />
           </div>
         </div>
-
         <div>
-          <label class="block font-bold text-[#3A3128] mb-1">导览贴士</label>
-          <textarea id="edit-tip" rows="2" class="w-full px-3 py-2 rounded-xl border border-[#E5DAC8] bg-[#FFFCF7] focus:outline-none focus:border-[#4A6470]"></textarea>
+          <label class="font-bold text-[#7A6E5F]">当日主题标题（留空则自动按地点串联）</label>
+          <input id="edit-title" type="text" placeholder="留空将自动显示：起点 → 终点" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E5DAC8] bg-[#FBF7F0]" />
         </div>
-
-        <!-- 打卡景点列表 -->
+        <div>
+          <label class="font-bold text-[#7A6E5F]">路线摘要（留空则自动按地点串联）</label>
+          <input id="edit-route" type="text" placeholder="留空将自动显示：地点1 → 地点2" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E5DAC8] bg-[#FBF7F0]" />
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="font-bold text-[#3A3128]">📝 当日自定义备注（自由增删条数）</label>
+            <button id="add-note-row-btn" type="button" class="px-2.5 py-1 rounded-lg bg-[#D96B27]/10 text-[#D96B27] font-bold hover:bg-[#D96B27] hover:text-[#FFFCF7]">+ 添加一条备注</button>
+          </div>
+          <div id="edit-notes-container" class="space-y-2"></div>
+        </div>
         <div>
           <div class="flex items-center justify-between mb-2">
-            <label class="font-bold text-[#3A3128]">当日地图打卡景点（直接在地点名称里搜地点 / 点 📍 选坐标）</label>
-            <button id="add-stop-btn" type="button" class="px-2.5 py-1 rounded-lg bg-[#4A6470]/10 text-[#4A6470] font-bold hover:bg-[#4A6470] hover:text-[#FFFCF7] transition-all">
-              + 添加景点
-            </button>
+            <label class="font-bold text-[#3A3128]">当日地图打卡景点（支持名称联想 / 点 📍 选坐标）</label>
+            <button id="add-stop-btn" type="button" class="px-2.5 py-1 rounded-lg bg-[#4A6470]/10 text-[#4A6470] font-bold hover:bg-[#4A6470] hover:text-[#FFFCF7]">+ 添加景点</button>
           </div>
           <div id="edit-stops-container" class="space-y-2.5"></div>
         </div>
       </div>
-
-      <div class="px-5 py-3 bg-[#F4EFE6] border-t border-[#E5DAC8] flex items-center justify-between gap-2">
-        <button id="delete-day-btn" type="button" class="px-3.5 py-2 rounded-xl bg-[#D96B27]/10 text-[#D96B27] text-xs font-bold hover:bg-[#D96B27] hover:text-[#FFFCF7] transition-all">
-          🗑️ 删除这一天
-        </button>
+      <div class="px-5 py-3 border-t border-[#E5DAC8] bg-[#F4EFE6] flex items-center justify-between gap-2 shrink-0">
+        <button id="delete-day-btn" class="px-3 py-1.5 rounded-xl bg-[#C0483D]/10 text-[#C0483D] text-xs font-bold hover:bg-[#C0483D] hover:text-[#FFFCF7]">🗑️ 删除这一天</button>
         <div class="flex items-center gap-2">
-          <button id="cancel-edit-btn" type="button" class="px-4 py-2 rounded-xl bg-[#FFFCF7] border border-[#E5DAC8] text-xs font-bold text-[#7A6E5F] hover:text-[#3A3128]">
-            取消
-          </button>
-          <button id="save-edit-btn" type="button" class="px-4 py-2 rounded-xl bg-[#4A6470] text-[#FFFCF7] text-xs font-bold hover:bg-[#3A3128] transition-all">
-            💾 保存并更新地图
-          </button>
+          <button id="cancel-edit-btn" class="px-3.5 py-1.5 rounded-xl bg-[#FFFCF7] border border-[#E5DAC8] text-xs font-bold">取消</button>
+          <button id="save-edit-btn" class="px-4 py-1.5 rounded-xl bg-[#4A6470] text-[#FFFCF7] text-xs font-bold hover:opacity-90">💾 保存并更新地图</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 导出旅游手册分页图片弹窗 -->
-  <div id="export-img-modal" class="hidden fixed inset-0 z-[2100] bg-[#3A3128]/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-[#FFFCF7] border-2 border-[#E5DAC8] rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-      <div class="px-5 py-3.5 bg-[#F4EFE6] border-b border-[#E5DAC8] flex items-center justify-between">
-        <h3 class="font-extrabold text-sm text-[#3A3128]">🖼️ 导出旅游手册分页图片</h3>
-        <button id="close-export-img-modal" type="button" class="w-7 h-7 rounded-full bg-[#FFFCF7] border border-[#E5DAC8] text-[#7A6E5F] hover:text-[#D96B27] font-bold">×</button>
+  <!-- 内嵌地图选点弹窗（十字准星） -->
+  <div id="picker-modal" class="hidden fixed inset-0 z-[2600] bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-3">
+    <div class="bg-[#FFFCF7] border-2 border-[#E5DAC8] rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col">
+      <div class="px-4 py-3 bg-[#F4EFE6] border-b border-[#E5DAC8] flex items-center justify-between">
+        <div class="text-xs sm:text-sm font-extrabold text-[#3A3128]">📍 拖动地图，将中心十字准星对准目标位置</div>
+        <button id="close-picker-btn" class="w-7 h-7 rounded-full bg-[#FFFCF7] border border-[#E5DAC8] text-[#7A6E5F] font-bold">×</button>
       </div>
-      <div class="p-5 space-y-4 text-xs">
-        <div>
-          <div class="font-bold text-[#3A3128] mb-2">选择图片格式</div>
-          <div class="grid grid-cols-2 gap-2">
-            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-[#E5DAC8] bg-[#FFFCF7] cursor-pointer hover:border-[#4A6470]">
-              <input type="radio" name="export-fmt" value="png" checked class="accent-[#4A6470]" />
-              <div>
-                <div class="font-bold text-[#3A3128]">PNG 高清</div>
-                <div class="text-[11px] text-[#7A6E5F]">文字更锐利，适合收藏</div>
-              </div>
-            </label>
-            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-[#E5DAC8] bg-[#FFFCF7] cursor-pointer hover:border-[#4A6470]">
-              <input type="radio" name="export-fmt" value="jpeg" class="accent-[#4A6470]" />
-              <div>
-                <div class="font-bold text-[#3A3128]">JPG 轻巧</div>
-                <div class="text-[11px] text-[#7A6E5F]">体积小，适合发微信</div>
-              </div>
-            </label>
-          </div>
-        </div>
-        <div>
-          <div class="font-bold text-[#3A3128] mb-2">选择导出范围</div>
-          <div class="space-y-2">
-            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-[#E5DAC8] bg-[#FFFCF7] cursor-pointer hover:border-[#D96B27]">
-              <input type="radio" name="export-scope" value="all" checked class="accent-[#D96B27]" />
-              <div>
-                <div class="font-bold text-[#3A3128]">📖 整套手册分页（总览 + 每日各 1 张）</div>
-                <div class="text-[11px] text-[#7A6E5F]">自动按页渲染地图与当日行程，依次下载</div>
-              </div>
-            </label>
-            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-[#E5DAC8] bg-[#FFFCF7] cursor-pointer hover:border-[#D96B27]">
-              <input type="radio" name="export-scope" value="current" class="accent-[#D96B27]" />
-              <div>
-                <div class="font-bold text-[#3A3128]">📄 仅导出当前这一页</div>
-                <div class="text-[11px] text-[#7A6E5F]">快速导出眼前正在看的页面</div>
-              </div>
-            </label>
+      <div class="relative w-full h-[380px]">
+        <div id="picker-map" class="w-full h-full"></div>
+        <div class="crosshair-wrap">
+          <div class="relative w-8 h-8 flex items-center justify-center">
+            <span class="w-full h-[2px] bg-[#D96B27] absolute"></span>
+            <span class="h-full w-[2px] bg-[#D96B27] absolute"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#D96B27] border-2 border-white shadow"></span>
           </div>
         </div>
       </div>
-      <div class="px-5 py-3 bg-[#F4EFE6] border-t border-[#E5DAC8] flex items-center justify-end gap-2">
-        <button id="cancel-export-img-btn" type="button" class="px-4 py-2 rounded-xl bg-[#FFFCF7] border border-[#E5DAC8] text-xs font-bold text-[#7A6E5F] hover:text-[#3A3128]">取消</button>
-        <button id="confirm-export-img-btn" type="button" class="px-4 py-2 rounded-xl bg-[#4A6470] text-[#FFFCF7] text-xs font-bold hover:bg-[#3A3128] transition-all">开始导出</button>
+      <div class="px-4 py-3 bg-[#F4EFE6] border-t border-[#E5DAC8] flex items-center justify-between gap-2 text-xs">
+        <div id="picker-coord-text" class="font-mono text-[#7A6E5F]">lat: --, lng: --</div>
+        <button id="confirm-picker-btn" class="px-4 py-1.5 rounded-xl bg-[#D96B27] text-[#FFFCF7] font-bold hover:opacity-90">确认使用此坐标</button>
       </div>
     </div>
   </div>
 
-  <!-- 轻提示 Toast -->
-  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[3000] px-4 py-2 rounded-full bg-[#3A3128] text-[#FFFCF7] text-xs font-bold shadow-lg"></div>
-
-  <!-- 专属分享链接弹窗 -->
-  <div id="share-link-modal" class="hidden fixed inset-0 z-[2100] bg-[#3A3128]/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-[#FFFCF7] border-2 border-[#E5DAC8] rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
-      <div class="px-5 py-3.5 bg-[#F4EFE6] border-b border-[#E5DAC8] flex items-center justify-between">
-        <h3 class="font-extrabold text-sm text-[#3A3128]">🔗 专属分享链接已生成</h3>
-        <button id="close-share-modal" type="button" class="w-7 h-7 rounded-full bg-[#FFFCF7] border border-[#E5DAC8] text-[#7A6E5F] hover:text-[#D96B27] font-bold">×</button>
-      </div>
-      <div class="p-5 space-y-3 text-xs">
-        <p class="text-[#7A6E5F] leading-relaxed">
-          这条链接已把你的<b>全部行程、景点坐标、自定义交通/预算与备注</b>直接打包进网址里。以后换设备、清缓存或发给朋友，点开就能直接看到填好的完整攻略！
-        </p>
-        <textarea id="share-link-textarea" rows="3" readonly class="w-full p-2.5 rounded-xl border border-[#E5DAC8] bg-[#F4EFE6]/60 font-mono text-[11px] text-[#3A3128] break-all focus:outline-none"></textarea>
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <span id="share-link-len" class="text-[11px] text-[#7A6E5F]"></span>
-          <div class="flex items-center gap-2">
-            <button id="shorten-link-btn" type="button" class="px-3.5 py-2 rounded-xl bg-[#4A6470] text-[#FFFCF7] font-bold hover:bg-[#3A3128] transition-all">
-              ⚡ 转短链接
-            </button>
-            <button id="copy-share-link-btn" type="button" class="px-4 py-2 rounded-xl bg-[#D96B27] text-[#FFFCF7] font-bold hover:opacity-90 transition-all">
-              📋 复制链接
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+  <!-- Toast 提示 -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[3000] px-4 py-2 rounded-full bg-[#3A3128] text-[#FFFCF7] text-xs font-semibold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
   <script>
     // =========================================================================
-    // 1. 常量与数据存储
+    // 1. 常量与空白初始模板（不内置任何个人数据）
     // =========================================================================
-    const DEFAULT_AMAP_KEY = '7fbbd8632230d57ef343c21b78094f09';
-    const STORAGE_KEY = 'travel_handdrawn_guide_v3_blank';
-    const META_STORAGE_KEY = 'travel_handdrawn_meta_v3';
-    const NOTES_STORAGE_KEY = 'travel_handdrawn_notes_v3';
+    const AMAP_WEB_KEY = '7fbbd8632230d57ef343c21b78094f09';
+    const STORAGE_KEY = 'TRAVEL_GUIDE_MAP_V3';
+    const CAT_META = {
+      transport: { label: '大交通', color: '#4A6470', icon: '🚄' },
+      stay:      { label: '住宿',   color: '#D96B27', icon: '🏨' },
+      food:      { label: '餐饮',   color: '#2B6E7D', icon: '🍜' },
+      ticket:    { label: '门票与体验', color: '#7A6E5F', icon: '🎫' },
+    };
 
-    const OVERVIEW_COLOR = '#4A6470';
-    const ACTIVE_DAY_COLOR = '#D96B27';
-
+    const DEFAULT_META = {
+      title: '旅行手绘导览图',
+      subtitle: '点击任意天数「✏️ 编辑」或「+ 新增」自由规划目的地 · 支持高德搜索联想与地图选点',
+      notes: '',
+      checklist: [] // 全局行前清单：[{ id, text, done }]
+    };
     const DEFAULT_DAYS = [
       {
-        day: 'D1',
-        date: '',
+        date: '出发',
         stamp: '自由行',
-        title: 'Day 1 行程（点击「✏️ 编辑」开始规划）',
-        route: '暂未添加路线 · 点击编辑或使用地图搜索选点',
-        transport: '待填写',
-        budget: '待填写',
-        costHotel: 0,
-        costFood: 0,
-        costTicket: 0,
+        title: '',
+        route: '',
+        notes: [], // 自定义备注条数：[{ label, content }]
         stops: [],
-        legs: [],
-        tip: '待填写'
+        legs: {} // 两点间交通：{ "0": { mode: 'amap' | 'custom', customType, customTime, customCost } }
       }
     ];
+    const DEFAULT_LEDGER = []; // 账本明细：[{ id, cat, title, amount, scope: 'all'|'single'|'range', dayIdx, startIdx, endIdx }]
 
-    function encodePayloadToHash(obj) {
-      const json = JSON.stringify(obj);
-      const bytes = new TextEncoder().encode(json);
-      let bin = '';
-      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    function getDayDisplayRoute(d) {
+      if (d.route && !d.route.startsWith('暂未添加路线') && d.route !== '待规划') return d.route;
+      const names = (d.stops || []).map(s => (s.name || '').trim()).filter(Boolean);
+      return names.length > 0 ? names.join(' → ') : '暂未添加路线，点击编辑或使用地图选点添加';
     }
 
-    function decodePayloadFromHash(str) {
-      const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
-      const bin = atob(b64);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return JSON.parse(new TextDecoder().decode(bytes));
+    function getDayDisplayTitle(d, idx) {
+      if (d.title && !d.title.includes('点击「✏️ 编辑」开始规划')) return d.title;
+      const names = (d.stops || []).map(s => (s.name || '').trim()).filter(Boolean);
+      if (names.length > 1) return `${names[0]} → ${names[names.length - 1]}`;
+      if (names.length === 1) return `${names[0]} 行程`;
+      return `Day ${idx + 1} 行程（点击「✏️ 编辑」开始规划）`;
     }
 
+    function getDayNotesArray(d) {
+      if (Array.isArray(d.notes)) return d.notes;
+      const arr = [];
+      if (d.transport && d.transport !== '待填写') arr.push({ label: '🚆 交通备注', content: d.transport });
+      if (d.budget && d.budget !== '待填写') arr.push({ label: '💰 预算备注', content: d.budget });
+      if (d.tip && d.tip !== '待填写') arr.push({ label: '💡 导览贴士', content: d.tip });
+      return arr;
+    }
+
+    let META = JSON.parse(JSON.stringify(DEFAULT_META));
     let TIMELINE_DAYS = JSON.parse(JSON.stringify(DEFAULT_DAYS));
-    let loadedFromShareLink = false;
+    let LEDGER = JSON.parse(JSON.stringify(DEFAULT_LEDGER));
 
-    const titleEl = document.getElementById('trip-title-display');
-    const subtitleEl = document.getElementById('trip-subtitle-display');
-    const notesArea = document.getElementById('trip-notes-area');
-
-    function saveDaysToStorage() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(TIMELINE_DAYS)); } catch (e) {}
-    }
-    function saveMeta() {
-      try {
-        localStorage.setItem(META_STORAGE_KEY, JSON.stringify({
-          title: titleEl.textContent.trim(),
-          subtitle: subtitleEl.textContent.trim()
-        }));
-      } catch (e) {}
-    }
-
-    titleEl.addEventListener('blur', saveMeta);
-    subtitleEl.addEventListener('blur', saveMeta);
-    notesArea.addEventListener('input', () => {
-      try { localStorage.setItem(NOTES_STORAGE_KEY, notesArea.value); } catch (e) {}
-    });
-
-    // 优先检查 URL Hash 是否携带专属分享数据
-    try {
-      const hash = window.location.hash || '';
-      if (hash.startsWith('#data=')) {
-        const data = decodePayloadFromHash(hash.slice(6));
-        if (Array.isArray(data.days) && data.days.length > 0) {
-          TIMELINE_DAYS = data.days;
-          if (data.title) titleEl.textContent = data.title;
-          if (data.subtitle) subtitleEl.textContent = data.subtitle;
-          if (typeof data.notes === 'string') {
-            notesArea.value = data.notes;
-            localStorage.setItem(NOTES_STORAGE_KEY, data.notes);
-          }
-          saveMeta();
-          saveDaysToStorage();
-          loadedFromShareLink = true;
-        }
-      }
-    } catch (e) {}
-
-    if (!loadedFromShareLink) {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) TIMELINE_DAYS = parsed;
-        }
-        const meta = localStorage.getItem(META_STORAGE_KEY);
-        if (meta) {
-          const m = JSON.parse(meta);
-          if (m.title) titleEl.textContent = m.title;
-          if (m.subtitle) subtitleEl.textContent = m.subtitle;
-        }
-        const savedNotes = localStorage.getItem(NOTES_STORAGE_KEY);
-        if (typeof savedNotes === 'string') notesArea.value = savedNotes;
-      } catch (e) {}
-    }
+    let currentView = 'overview'; // 'overview' | day index
+    let timelineMode = 'list';    // 'list' | 'page'
+    let currentDayIdx = 0;
+    let budgetView = 'cat';       // 'cat' | 'day'
+    let budgetChartInstance = null;
 
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+      el.classList.remove('opacity-0');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('opacity-0'), 2200);
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ meta: META, days: TIMELINE_DAYS, ledger: LEDGER }));
+      } catch (e) {}
+    }
+
+    function loadData() {
+      // 优先读取 URL Hash 分享数据
+      if (location.hash && location.hash.startsWith('#data=')) {
+        try {
+          const decoded = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(6)))));
+          if (decoded && Array.isArray(decoded.days) && decoded.days.length > 0) {
+            META = Object.assign({}, DEFAULT_META, decoded.meta || {});
+            TIMELINE_DAYS = decoded.days;
+            LEDGER = Array.isArray(decoded.ledger) ? decoded.ledger : [];
+            showToast('✅ 已加载分享的行程攻略');
+            return;
+          }
+        } catch (e) {}
+      }
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.days) && parsed.days.length > 0) {
+            META = Object.assign({}, DEFAULT_META, parsed.meta || {});
+            TIMELINE_DAYS = parsed.days;
+            LEDGER = Array.isArray(parsed.ledger) ? parsed.ledger : [];
+          }
+        }
+      } catch (e) {}
     }
 
     // =========================================================================
-    // 2. 初始化 Leaflet 主地图与总览/分天图层
+    // 2. 初始化主地图（高德中文瓦片）
     // =========================================================================
-    const map = L.map('map', { zoomControl: true, scrollWheelZoom: true }).setView([35.0, 105.0], 4);
+    const map = L.map('map', { zoomControl: true }).setView([35.8, 108.5], 4);
     L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', {
       subdomains: '1234',
       maxZoom: 18,
       attribution: '&copy; 高德地图 AutoNavi'
     }).addTo(map);
-
-    const overviewLayer = L.layerGroup().addTo(map);
-    const dayRouteLayer = L.layerGroup().addTo(map);
-    const zoneBadge = document.getElementById('zone-badge');
-
-    function getAllOverviewPoints() {
-      const pts = [];
-      TIMELINE_DAYS.forEach(d => {
-        (d.stops || []).forEach(s => {
-          if (s.coord && s.coord.length === 2) pts.push(s.coord);
-        });
-      });
-      return pts;
-    }
-
-    function safeFlyToBounds(pts, opts) {
-      map.invalidateSize();
-      if (!pts || pts.length === 0) {
-        map.setView([35.0, 105.0], 4);
-      } else if (pts.length === 1) {
-        map.flyTo(pts[0], 13, { duration: opts.duration || 0.6 });
-      } else {
-        map.flyToBounds(L.latLngBounds(pts), opts);
-      }
-    }
+    const routeLayer = L.layerGroup().addTo(map);
 
     function renderOverviewLayer() {
-      overviewLayer.clearLayers();
-      const allPts = [];
-      TIMELINE_DAYS.forEach((day, dIdx) => {
-        const stops = (day.stops || []).filter(s => s.coord && s.coord.length === 2);
-        stops.forEach((s, i) => {
-          allPts.push(s.coord);
+      routeLayer.clearLayers();
+      const allCoords = [];
+      TIMELINE_DAYS.forEach((d, dIdx) => {
+        (d.stops || []).forEach((s, sIdx) => {
+          if (!s.coord || s.coord.length !== 2) return;
+          allCoords.push(s.coord);
           const icon = L.divIcon({
             className: '',
-            html: `<div class="scenic-pin" style="width:24px;height:24px;background:${OVERVIEW_COLOR};font-size:10px;">${i + 1}</div>`,
-            iconSize: [24, 24],
-            iconAnchor: [12, 12]
+            html: `<div class="scenic-pin" style="width:24px;height:24px;background:#4A6470;font-size:10px;">${dIdx + 1}</div>`,
+            iconSize: [24, 24], iconAnchor: [12, 12]
           });
           L.marker(s.coord, { icon })
-            .bindPopup(`<div class="text-xs max-w-[200px]"><div class="font-bold text-sm mb-0.5" style="color:${OVERVIEW_COLOR}">Day ${dIdx + 1} · ${s.name}</div><div class="text-[#7A6E5F]">${s.desc || ''}</div></div>`)
-            .addTo(overviewLayer);
+            .bindPopup(`<div class="text-xs"><div class="font-bold">Day ${dIdx + 1} · ${s.name || '未命名地点'}</div><div class="text-[#7A6E5F] mt-0.5">${s.desc || ''}</div></div>`)
+            .addTo(routeLayer);
         });
       });
-      if (allPts.length > 1) {
-        L.polyline(allPts, { color: OVERVIEW_COLOR, weight: 2.5, dashArray: '6, 6', opacity: 0.8 }).addTo(overviewLayer);
+      if (allCoords.length > 1) {
+        L.polyline(allCoords, { color: '#4A6470', weight: 2.5, dashArray: '6, 6', opacity: 0.75 }).addTo(routeLayer);
       }
+      if (allCoords.length === 1) map.setView(allCoords[0], 11);
+      else if (allCoords.length > 1) map.fitBounds(L.latLngBounds(allCoords), { padding: [50, 50], maxZoom: 12 });
+      document.getElementById('zone-badge').textContent = '🗺️ 总览折页';
+    }
+
+    function focusDayOnMap(idx) {
+      const d = TIMELINE_DAYS[idx];
+      if (!d) return;
+      routeLayer.clearLayers();
+      const coords = [];
+      (d.stops || []).forEach((s, i) => {
+        if (!s.coord || s.coord.length !== 2) return;
+        coords.push(s.coord);
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="scenic-pin" style="width:26px;height:26px;background:#D96B27;">${i + 1}</div>`,
+          iconSize: [26, 26], iconAnchor: [13, 13]
+        });
+        L.marker(s.coord, { icon })
+          .bindPopup(`<div class="text-xs"><div class="font-bold text-[#D96B27]">${i + 1}. ${s.name || '未命名地点'}</div><div class="text-[#7A6E5F] mt-0.5">${s.desc || ''}</div></div>`)
+          .addTo(routeLayer);
+      });
+      if (coords.length > 1) {
+        L.polyline(coords, { color: '#D96B27', weight: 3.5, opacity: 0.92 }).addTo(routeLayer);
+      }
+      if (coords.length === 1) map.flyTo(coords[0], 12, { duration: 0.6 });
+      else if (coords.length > 1) map.flyToBounds(L.latLngBounds(coords), { padding: [60, 60], maxZoom: 13, duration: 0.6 });
+      document.getElementById('zone-badge').textContent = `Day ${idx + 1} · ${getDayDisplayTitle(d, idx)}`;
+    }
+
+    // =========================================================================
+    // 3. 渲染顶部栏与天数标签
+    // =========================================================================
+    function renderGlobalChecklist() {
+      const box = document.getElementById('global-checklist');
+      if (!box) return;
+      if (!Array.isArray(META.checklist)) META.checklist = [];
+      if (META.checklist.length === 0) {
+        box.innerHTML = `<div class="p-3 rounded-xl bg-[#F4EFE6]/60 border border-dashed border-[#E5DAC8] text-center text-[11px] text-[#7A6E5F]">还没有全局清单项，在上方输入即可添加</div>`;
+        return;
+      }
+      box.innerHTML = META.checklist.map(item => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-[#E5DAC8] bg-[#FFFCF7]">
+          <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+            <input type="checkbox" class="chk-toggle accent-[#4A6470]" data-id="${item.id}" ${item.done ? 'checked' : ''} />
+            <span class="${item.done ? 'line-through text-[#7A6E5F]' : 'text-[#3A3128] font-medium'} truncate">${item.text}</span>
+          </label>
+          <button type="button" class="chk-del text-[#C0483D] font-bold px-1" data-id="${item.id}">×</button>
+        </div>
+      `).join('');
+      box.querySelectorAll('.chk-toggle').forEach(cb => {
+        cb.onchange = () => {
+          const t = META.checklist.find(x => x.id === cb.dataset.id);
+          if (t) { t.done = cb.checked; saveData(); renderGlobalChecklist(); }
+        };
+      });
+      box.querySelectorAll('.chk-del').forEach(btn => {
+        btn.onclick = () => {
+          META.checklist = META.checklist.filter(x => x.id !== btn.dataset.id);
+          saveData(); renderGlobalChecklist();
+        };
+      });
     }
 
     function updateHeaderBadge() {
-      const n = TIMELINE_DAYS.length;
-      const nights = Math.max(0, n - 1);
-      document.getElementById('header-days-badge').innerHTML = `🗓️ ${n}天 <span class="font-normal text-[#7A6E5F]">${nights}晚</span>`;
+      const days = TIMELINE_DAYS.length;
+      const nights = Math.max(0, days - 1);
+      document.getElementById('header-days-badge').textContent = `🗓️ ${days}天 ${nights}晚`;
+      document.getElementById('header-title').textContent = META.title;
+      document.getElementById('header-subtitle').textContent = META.subtitle;
+      document.getElementById('free-notes').value = META.notes || '';
+      renderGlobalChecklist();
     }
 
-    function renderDayTabsBar(activeIdx = -1) {
+    // =========================================================================
+    // 3. 渲染顶部栏与天数标签
+    // =========================================================================
+    function updateHeaderBadge() {
+      const days = TIMELINE_DAYS.length;
+      const nights = Math.max(0, days - 1);
+      document.getElementById('header-days-badge').textContent = `🗓️ ${days}天 ${nights}晚`;
+      document.getElementById('header-title').textContent = META.title;
+      document.getElementById('header-subtitle').textContent = META.subtitle;
+      document.getElementById('free-notes').value = META.notes || '';
+    }
+
+    function renderDayTabsBar() {
       const bar = document.getElementById('day-tabs-bar');
-      bar.innerHTML = '';
-
-      const overviewBtn = document.createElement('button');
-      overviewBtn.type = 'button';
-      overviewBtn.className = activeIdx === -1
-        ? 'shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all bg-[#3A3128] text-[#FFFCF7] shadow-sm'
-        : 'shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-[#7A6E5F] bg-[#FFFCF7] border border-[#E5DAC8] hover:text-[#3A3128] transition-all';
-      overviewBtn.textContent = '🗺️ 总览折页';
-      overviewBtn.addEventListener('click', () => {
-        setTimelineMode('list');
-        renderDayTabsBar(-1);
-        zoneBadge.textContent = '总览折页 · 点击邮戳查看景点明信片';
-        safeFlyToBounds(getAllOverviewPoints(), { padding: [55, 55], maxZoom: 12, duration: 0.7 });
-      });
-      bar.appendChild(overviewBtn);
-
+      let html = `<button data-v="overview" class="shrink-0 px-3 py-1 rounded-full text-xs font-bold transition-all ${currentView === 'overview' ? 'bg-[#3A3128] text-[#FFFCF7]' : 'bg-[#F4EFE6] text-[#7A6E5F] border border-[#E5DAC8]'}">🗺️ 总览折页</button>`;
       TIMELINE_DAYS.forEach((d, i) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        const desc = (d.date || '').trim();
-        btn.textContent = desc ? `Day ${i + 1} · ${desc}` : `Day ${i + 1}`;
-        btn.className = activeIdx === i
-          ? 'shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all bg-[#D96B27] text-[#FFFCF7] shadow-sm'
-          : 'shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-[#4A6470] bg-[#4A6470]/8 hover:bg-[#4A6470]/15 border border-[#4A6470]/25 transition-all';
-        btn.addEventListener('click', () => {
-          currentDayIdx = i;
-          setTimelineMode('page');
-          renderDayPage(i);
-        });
-        bar.appendChild(btn);
+        const active = currentView === i;
+        html += `<button data-v="${i}" class="shrink-0 px-3 py-1 rounded-full text-xs font-bold transition-all ${active ? 'bg-[#D96B27] text-[#FFFCF7]' : 'bg-[#D96B27]/10 text-[#D96B27] border border-[#D96B27]/25'}">Day ${i + 1}${d.date ? ' · ' + d.date : ''}</button>`;
+      });
+      bar.innerHTML = html;
+      bar.querySelectorAll('button').forEach(btn => {
+        btn.onclick = () => {
+          const v = btn.dataset.v;
+          if (v === 'overview') {
+            currentView = 'overview';
+            renderDayTabsBar();
+            renderOverviewLayer();
+            setTimelineMode('list');
+          } else {
+            currentView = Number(v);
+            currentDayIdx = Number(v);
+            renderDayTabsBar();
+            setTimelineMode('page');
+          }
+        };
       });
     }
 
     // =========================================================================
-    // 3. 右侧 Tab 切换
-    // =========================================================================
-    let budgetChartInstance = null;
-
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const target = btn.dataset.tab;
-        document.querySelectorAll('.tab-btn').forEach(b => {
-          b.className = 'tab-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold text-[#7A6E5F] hover:text-[#3A3128] transition-all';
-        });
-        btn.className = 'tab-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-[#FFFCF7] text-[#4A6470] shadow-sm border border-[#E5DAC8]';
-        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-        document.getElementById(`tab-${target}`).classList.remove('hidden');
-        if (target === 'budget') {
-          renderBudgetChart();
-        }
-      });
-    });
-
-    // =========================================================================
-    // 4. 全部列表 & 逐日翻页手册（两点间升级为「高德地图 / 自定义」双选项）
+    // 4. 渲染时间轴（全部列表 & 逐日翻页含两点间「高德/自定义」双模式）
     // =========================================================================
     const timelineEl = document.getElementById('timeline-list-view');
     const pageViewEl = document.getElementById('timeline-page-view');
@@ -764,999 +578,757 @@
     const prevDayBtn = document.getElementById('prev-day-btn');
     const nextDayBtn = document.getElementById('next-day-btn');
     const pageDotsEl = document.getElementById('page-dots');
-    let currentDayIdx = 0;
 
-    const TRANSPORT_MODES = [
-      { id: 'car', label: '驾车', icon: '🚗' },
-      { id: 'bus', label: '公交', icon: '🚌' },
-      { id: 'ride', label: '骑行', icon: '🚲' },
-      { id: 'walk', label: '步行', icon: '🚶' }
-    ];
+    function renderTimelineList() {
+      timelineEl.innerHTML = TIMELINE_DAYS.map((d, i) => `
+        <div class="day-card rounded-2xl border-2 border-[#E5DAC8] bg-[#FFFCF7] p-3.5 hover:shadow-md transition-all cursor-pointer" style="border-left:5px solid #D96B27;" data-idx="${i}">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-lg bg-[#D96B27] text-[#FFFCF7] text-[11px] font-bold">Day ${i + 1}</span>
+              <span class="text-xs font-bold text-[#3A3128]">${d.date || ''}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${d.stamp ? `<span class="stamp-tag text-[#D96B27] bg-[#D96B27]/5">${d.stamp}</span>` : ''}
+              <button class="edit-day-inline px-2 py-0.5 rounded-lg bg-[#F4EFE6] border border-[#E5DAC8] text-[11px] font-bold text-[#3A3128] hover:bg-[#4A6470] hover:text-[#FFFCF7]" data-edit="${i}">✏️ 编辑</button>
+            </div>
+          </div>
+          <div class="font-extrabold text-sm text-[#3A3128] mt-1.5">${getDayDisplayTitle(d, i)}</div>
+          <div class="text-xs text-[#7A6E5F] mt-1">${getDayDisplayRoute(d)}</div>
+          <div class="mt-2 pt-2 border-t border-dashed border-[#E5DAC8] text-[11px] text-[#7A6E5F]">
+            <span>📍 ${(d.stops || []).length} 个打卡点</span>
+          </div>
+        </div>
+      `).join('');
 
-    function getLeg(item, legIdx) {
-      if (!Array.isArray(item.legs)) item.legs = [];
-      if (!item.legs[legIdx]) {
-        item.legs[legIdx] = {
-          provider: 'amap', // 'amap' | 'custom'
-          mode: 'car',
-          distance: '',
-          duration: '',
-          customMode: '✈️ 飞机',
-          customDuration: '',
-          customCost: ''
+      timelineEl.querySelectorAll('.edit-day-inline').forEach(btn => {
+        btn.onclick = (e) => { e.stopPropagation(); openEditModal(Number(btn.dataset.edit)); };
+      });
+      timelineEl.querySelectorAll('.day-card').forEach(card => {
+        card.onclick = () => {
+          currentDayIdx = Number(card.dataset.idx);
+          currentView = currentDayIdx;
+          renderDayTabsBar();
+          setTimelineMode('page');
         };
-      }
-      if (!item.legs[legIdx].provider) item.legs[legIdx].provider = 'amap';
-      return item.legs[legIdx];
-    }
-
-    function formatDistance(meters) {
-      const m = Number(meters);
-      if (!m || isNaN(m)) return '';
-      return m >= 1000 ? `${(m / 1000).toFixed(1)}公里` : `${Math.round(m)}米`;
-    }
-
-    function formatDuration(seconds) {
-      const s = Number(seconds);
-      if (!s || isNaN(s)) return '';
-      const mins = Math.max(1, Math.round(s / 60));
-      if (mins < 60) return `约${mins}分钟`;
-      const h = Math.floor(mins / 60);
-      const r = mins % 60;
-      return r > 0 ? `约${h}小时${r}分钟` : `约${h}小时`;
-    }
-
-    async function fetchAmapRouteInfo(s1, s2, mode) {
-      const origin = `${s1.coord[1]},${s1.coord[0]}`;
-      const destination = `${s2.coord[1]},${s2.coord[0]}`;
-      let url = '';
-      if (mode === 'car') {
-        url = `https://restapi.amap.com/v3/direction/driving?origin=${origin}&destination=${destination}&strategy=0&key=${DEFAULT_AMAP_KEY}`;
-      } else if (mode === 'walk') {
-        url = `https://restapi.amap.com/v3/direction/walking?origin=${origin}&destination=${destination}&key=${DEFAULT_AMAP_KEY}`;
-      } else if (mode === 'ride') {
-        url = `https://restapi.amap.com/v4/direction/bicycling?origin=${origin}&destination=${destination}&key=${DEFAULT_AMAP_KEY}`;
-      } else if (mode === 'bus') {
-        url = `https://restapi.amap.com/v3/direction/transit/integrated?origin=${origin}&destination=${destination}&city=全国&key=${DEFAULT_AMAP_KEY}`;
-      }
-      const res = await fetch(url);
-      const data = await res.json();
-      if (mode === 'ride') {
-        const path = data?.data?.paths?.[0];
-        if (!path) return null;
-        return { distance: formatDistance(path.distance), duration: formatDuration(path.duration) };
-      } else if (mode === 'bus') {
-        const t = data?.route?.transits?.[0];
-        if (!t) return null;
-        return { distance: formatDistance(t.distance), duration: formatDuration(t.duration) };
-      } else {
-        const path = data?.route?.paths?.[0];
-        if (!path) return null;
-        return { distance: formatDistance(path.distance), duration: formatDuration(path.duration) };
-      }
-    }
-
-    function buildAmapNavUrl(s1, s2, mode) {
-      const m = mode || 'car';
-      const [lat1, lng1] = s1.coord;
-      const [lat2, lng2] = s2.coord;
-      return `https://uri.amap.com/navigation?from=${lng1},${lat1},${encodeURIComponent(s1.name)}&to=${lng2},${lat2},${encodeURIComponent(s2.name)}&mode=${m}&policy=1&coordinate=gaode`;
-    }
-
-    function focusDayOnMap(idx) {
-      const item = TIMELINE_DAYS[idx];
-      const stops = (item.stops || []).filter(s => s.coord && s.coord.length === 2);
-      dayRouteLayer.clearLayers();
-      if (stops.length > 0) {
-        const coords = stops.map(s => s.coord);
-        if (coords.length > 1) {
-          L.polyline(coords, { color: ACTIVE_DAY_COLOR, weight: 4, opacity: 0.95 }).addTo(dayRouteLayer);
-        }
-        stops.forEach((s, i) => {
-          const icon = L.divIcon({
-            className: '',
-            html: `<div class="scenic-pin ${i === 0 ? 'pin-active' : ''}" style="width:28px;height:28px;background:${ACTIVE_DAY_COLOR};font-size:12px;">${i + 1}</div>`,
-            iconSize: [28, 28],
-            iconAnchor: [14, 14]
-          });
-          L.marker(s.coord, { icon, zIndexOffset: 900 + i })
-            .bindPopup(`<div class="text-xs max-w-[210px]"><div class="font-extrabold text-sm mb-0.5" style="color:${ACTIVE_DAY_COLOR}">第${i + 1}站 · ${s.name}</div><div class="text-[#7A6E5F]">${s.desc || ''}</div></div>`)
-            .addTo(dayRouteLayer);
-        });
-        safeFlyToBounds(coords, { padding: [65, 65], maxZoom: 14, duration: 0.75 });
-      }
-      zoneBadge.textContent = `📖 Day ${idx + 1} · ${item.title}`;
+      });
     }
 
     function renderDayPage(idx) {
       currentDayIdx = idx;
-      const item = TIMELINE_DAYS[idx];
-      const stops = item.stops || [];
-      pageIndicator.textContent = `第 ${idx + 1} / ${TIMELINE_DAYS.length} 页`;
+      const d = TIMELINE_DAYS[idx];
+      if (!d) return;
+      if (!d.legs) d.legs = {};
+
+      pageIndicator.textContent = `${idx + 1} / ${TIMELINE_DAYS.length}`;
       prevDayBtn.disabled = idx === 0;
       nextDayBtn.disabled = idx === TIMELINE_DAYS.length - 1;
-      renderDayTabsBar(idx);
 
-      const stopsHtml = stops.length === 0
-        ? `<div class="text-xs text-[#7A6E5F] bg-[#F4EFE6]/60 border border-dashed border-[#E5DAC8] rounded-xl p-3 text-center">暂未添加景点，点击下方「✏️ 编辑这一天」开始添加</div>`
-        : stops.map((s, i) => {
-            const next = stops[i + 1];
-            let legHtml = '';
-            if (next) {
-              const leg = getLeg(item, i);
-              const isCustom = leg.provider === 'custom';
-
-              const providerToggle = `
-                <div class="flex items-center gap-1 bg-[#E5DAC8]/55 p-0.5 rounded-lg w-fit">
-                  <button type="button" data-leg="${i}" data-provider="amap" class="leg-provider-btn px-2 py-0.5 rounded-md text-[10px] font-bold transition-all ${!isCustom ? 'bg-[#FFFCF7] text-[#4A6470] shadow-sm' : 'text-[#7A6E5F] hover:text-[#3A3128]'}">
-                    🗺️ 高德地图
-                  </button>
-                  <button type="button" data-leg="${i}" data-provider="custom" class="leg-provider-btn px-2 py-0.5 rounded-md text-[10px] font-bold transition-all ${isCustom ? 'bg-[#FFFCF7] text-[#D96B27] shadow-sm' : 'text-[#7A6E5F] hover:text-[#3A3128]'}">
-                    ✏️ 自定义
-                  </button>
-                </div>
-              `;
-
-              let innerPanel = '';
-              if (!isCustom) {
-                const modeBtns = TRANSPORT_MODES.map(m => `
-                  <button type="button" data-leg="${i}" data-mode="${m.id}" class="leg-mode-btn px-2 py-0.5 rounded-md text-[10px] font-bold transition-all ${leg.mode === m.id ? 'bg-[#4A6470] text-[#FFFCF7]' : 'bg-[#FFFCF7] text-[#7A6E5F] border border-[#E5DAC8] hover:border-[#4A6470]'}">
-                    ${m.icon} ${m.label}
-                  </button>
-                `).join('');
-                const infoText = (leg.distance || leg.duration)
-                  ? `<span class="font-bold text-[#D96B27]">${leg.distance || ''}${leg.distance && leg.duration ? ' · ' : ''}${leg.duration || ''}</span>`
-                  : `<span class="text-[#7A6E5F]">点击「实时测算」或切换方式获取里程与耗时</span>`;
-                innerPanel = `
-                  <div class="flex items-center gap-1 flex-wrap">${modeBtns}</div>
-                  <div class="flex items-center justify-between gap-2 flex-wrap">
-                    <div>${infoText}</div>
-                    <div class="flex items-center gap-1.5">
-                      <button type="button" data-leg="${i}" class="leg-fetch-btn px-2 py-0.5 rounded-lg bg-[#D96B27]/10 text-[#D96B27] font-bold hover:bg-[#D96B27] hover:text-[#FFFCF7] transition-all">
-                        🔄 实时测算
-                      </button>
-                      <a href="${buildAmapNavUrl(s, next, leg.mode)}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded-lg bg-[#4A6470]/10 text-[#4A6470] font-bold hover:bg-[#4A6470] hover:text-[#FFFCF7] transition-all">
-                        ↗ 高德导航
-                      </a>
-                    </div>
+      const stops = d.stops || [];
+      let stopsHtml = '';
+      if (stops.length === 0) {
+        stopsHtml = `<div class="p-4 rounded-xl bg-[#F4EFE6]/60 border border-dashed border-[#E5DAC8] text-center text-xs text-[#7A6E5F]">暂未添加景点，点击右上角「✏️ 编辑这一天」添加地点</div>`;
+      } else {
+        stops.forEach((s, i) => {
+          stopsHtml += `
+            <div class="flex items-start gap-2.5">
+              <span class="w-6 h-6 rounded-full bg-[#D96B27] text-[#FFFCF7] text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-[#3A3128]">${s.name || '未命名地点'}</div>
+                ${s.desc ? `<div class="text-[11px] text-[#7A6E5F] mt-0.5">${s.desc}</div>` : ''}
+              </div>
+            </div>
+          `;
+          // 两点之间：高德地图 / 自定义 二选一
+          if (i < stops.length - 1) {
+            const nextStop = stops[i + 1];
+            const leg = d.legs[i] || { mode: 'amap', amapMode: 'car', customType: '✈️ 飞机', customTime: '', customCost: '' };
+            const isCustom = leg.mode === 'custom';
+            const amapMode = leg.amapMode || 'car';
+            const amapModeLabel = { car: '🚗 驾车', bus: '🚌 公交', ride: '🚲 骑行', walk: '🚶 步行' };
+            const amapUrl = (s.coord && nextStop.coord)
+              ? `https://uri.amap.com/navigation?from=${s.coord[1]},${s.coord[0]},${encodeURIComponent(s.name || '起点')}&to=${nextStop.coord[1]},${nextStop.coord[0]},${encodeURIComponent(nextStop.name || '终点')}&mode=${amapMode}&policy=1&src=mypage&coordinate=gaode&callnative=0`
+              : '#';
+            const cacheText = (leg.amapCache && leg.amapCache[amapMode])
+              ? leg.amapCache[amapMode]
+              : '点击「实时测算」或切换方式自动获取里程与耗时';
+            stopsHtml += `
+              <div class="ml-3 pl-4 border-l-2 border-dashed border-[#D5C6AE] py-2 my-1">
+                <div class="rounded-xl border border-[#E5DAC8] bg-[#F4EFE6]/60 p-2.5 space-y-2">
+                  <div class="flex items-center gap-1.5">
+                    <button class="leg-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${!isCustom ? 'bg-[#4A6470] text-[#FFFCF7]' : 'bg-[#FFFCF7] text-[#7A6E5F] border border-[#E5DAC8]'}" data-leg="${i}" data-mode="amap">🗺️ 高德地图</button>
+                    <button class="leg-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${isCustom ? 'bg-[#D96B27] text-[#FFFCF7]' : 'bg-[#FFFCF7] text-[#7A6E5F] border border-[#E5DAC8]'}" data-leg="${i}" data-mode="custom">✏️ 自定义</button>
                   </div>
-                `;
-              } else {
-                const summaryCost = leg.customCost ? ` · ¥${leg.customCost}` : '';
-                innerPanel = `
-                  <div class="grid grid-cols-3 gap-1.5">
-                    <div>
-                      <div class="text-[9px] text-[#7A6E5F] mb-0.5">交通方式</div>
-                      <input type="text" data-leg="${i}" data-field="customMode" value="${leg.customMode || ''}" placeholder="如：飞机/高铁" class="leg-custom-input w-full px-1.5 py-1 rounded-md border border-[#E5DAC8] bg-[#FFFCF7] text-[10px] font-bold text-[#3A3128] focus:outline-none focus:border-[#D96B27]" />
+                  ${!isCustom ? `
+                    <div class="space-y-1.5">
+                      <div class="flex items-center gap-1 flex-wrap">
+                        ${['car', 'bus', 'ride', 'walk'].map(m => `
+                          <button type="button" class="leg-amap-mode-btn px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all ${amapMode === m ? 'bg-[#4A6470] text-[#FFFCF7]' : 'bg-[#FFFCF7] text-[#7A6E5F] border border-[#E5DAC8] hover:text-[#3A3128]'}" data-leg="${i}" data-amode="${m}">${amapModeLabel[m]}</button>
+                        `).join('')}
+                      </div>
+                      <div class="flex items-center justify-between gap-2 text-[11px] flex-wrap">
+                        <span class="leg-amap-res text-[#7A6E5F]" data-leg="${i}">${cacheText}</span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                          <button type="button" class="leg-calc-btn px-2 py-0.5 rounded-lg bg-[#2B6E7D]/10 border border-[#2B6E7D]/25 text-[#2B6E7D] font-bold hover:bg-[#2B6E7D] hover:text-[#FFFCF7]" data-leg="${i}">🔄 实时测算</button>
+                          <a href="${amapUrl}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded-lg bg-[#FFFCF7] border border-[#E5DAC8] text-[#4A6470] font-bold hover:bg-[#4A6470] hover:text-[#FFFCF7]">↗ 高德导航</a>
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <div class="text-[9px] text-[#7A6E5F] mb-0.5">花费时间</div>
-                      <input type="text" data-leg="${i}" data-field="customDuration" value="${leg.customDuration || ''}" placeholder="如：2h20m" class="leg-custom-input w-full px-1.5 py-1 rounded-md border border-[#E5DAC8] bg-[#FFFCF7] text-[10px] text-[#3A3128] focus:outline-none focus:border-[#D96B27]" />
+                  ` : `
+                    <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+                      <input type="text" class="leg-custom-type px-2 py-1 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7]" data-leg="${i}" value="${leg.customType || ''}" placeholder="如 飞机/高铁" />
+                      <input type="text" class="leg-custom-time px-2 py-1 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7]" data-leg="${i}" value="${leg.customTime || ''}" placeholder="耗时 如2h20m" />
+                      <input type="number" step="0.01" class="leg-custom-cost px-2 py-1 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7]" data-leg="${i}" value="${leg.customCost || ''}" placeholder="费用 ¥" />
                     </div>
-                    <div>
-                      <div class="text-[9px] text-[#7A6E5F] mb-0.5">交通费用 (¥)</div>
-                      <input type="number" min="0" step="0.01" data-leg="${i}" data-field="customCost" value="${leg.customCost || ''}" placeholder="0" class="leg-custom-input w-full px-1.5 py-1 rounded-md border border-[#E5DAC8] bg-[#FFFCF7] text-[10px] font-mono text-[#D96B27] font-bold focus:outline-none focus:border-[#D96B27]" />
-                    </div>
-                  </div>
-                  <div class="text-[10px] text-[#7A6E5F] flex justify-between items-center">
-                    <span>已自动计入「预算小账本 → 大交通」</span>
-                    <span class="font-bold text-[#D96B27]">${leg.customMode || ''} ${leg.customDuration || ''}${summaryCost}</span>
-                  </div>
-                `;
-              }
-
-              legHtml = `
-                <div class="ml-3 pl-4 py-2 border-l-2 border-dashed border-[#D5C6AE]">
-                  <div class="p-2.5 rounded-xl bg-[#F4EFE6]/70 border border-[#E5DAC8] space-y-2 text-[11px]">
-                    ${providerToggle}
-                    ${innerPanel}
-                  </div>
-                </div>
-              `;
-            }
-            return `
-              <div class="flex items-start gap-3">
-                <span class="w-6 h-6 rounded-full text-[#FFFCF7] text-[11px] font-extrabold flex items-center justify-center shrink-0" style="background:${ACTIVE_DAY_COLOR}">${i + 1}</span>
-                <div class="pb-1">
-                  <div class="text-xs font-extrabold text-[#3A3128]">${s.name}</div>
-                  <div class="text-[11px] text-[#7A6E5F] mt-0.5">${s.desc || ''}</div>
+                  `}
                 </div>
               </div>
-              ${legHtml}
             `;
-          }).join('');
-
-      const dayCostTotal = (Number(item.costHotel) || 0) + (Number(item.costFood) || 0) + (Number(item.costTicket) || 0);
-      const dayCostSummary = dayCostTotal > 0
-        ? `住宿 ¥${Number(item.costHotel) || 0} · 餐饮 ¥${Number(item.costFood) || 0} · 门票 ¥${Number(item.costTicket) || 0}`
-        : (item.budget || '待填写');
+          }
+        });
+      }
 
       dayPageContentEl.innerHTML = `
-        <div class="rounded-2xl border-2 border-[#E5DAC8] bg-[#FFFCF7] p-4 shadow-sm" style="border-top: 6px solid ${ACTIVE_DAY_COLOR};">
+        <div class="rounded-2xl border-2 border-[#E5DAC8] bg-[#FFFCF7] p-4 shadow-sm" style="border-top:5px solid #D96B27;">
           <div class="flex items-center justify-between gap-2 mb-2">
             <div class="flex items-center gap-2">
-              <span class="px-2.5 py-0.5 rounded-lg text-[#FFFCF7] text-xs font-extrabold" style="background:${ACTIVE_DAY_COLOR}">Day ${idx + 1}</span>
-              ${item.date ? `<span class="text-xs font-bold text-[#7A6E5F]">${item.date}</span>` : ''}
+              <span class="px-2.5 py-0.5 rounded-lg bg-[#D96B27] text-[#FFFCF7] text-xs font-extrabold">Day ${idx + 1}</span>
+              <span class="text-xs font-bold text-[#3A3128]">${d.date || ''}</span>
             </div>
-            <button type="button" class="page-edit-btn px-2.5 py-1 rounded-lg bg-[#F4EFE6] border border-[#E5DAC8] text-[11px] font-bold text-[#3A3128] hover:border-[#D96B27] hover:text-[#D96B27] transition-all">
-              ✏️ 编辑这一天
-            </button>
+            <button id="page-edit-btn" class="px-2.5 py-1 rounded-lg bg-[#F4EFE6] border border-[#E5DAC8] text-[11px] font-bold text-[#3A3128] hover:bg-[#4A6470] hover:text-[#FFFCF7]">✏️ 编辑这一天</button>
           </div>
-
-          <h3 class="text-base font-extrabold text-[#3A3128] font-serif leading-snug">${item.title}</h3>
-          <div class="text-xs text-[#7A6E5F] mt-1 leading-relaxed">${item.route}</div>
+          <h3 class="text-base font-extrabold text-[#3A3128]">${getDayDisplayTitle(d, idx)}</h3>
+          <div class="text-xs text-[#7A6E5F] mt-1">${getDayDisplayRoute(d)}</div>
 
           <div class="mt-4 pt-3 border-t border-dashed border-[#E5DAC8]">
-            <div class="text-[11px] font-bold text-[#7A6E5F] mb-2.5">🗺️ 当日地图打卡顺序（左侧地图已高亮）</div>
-            <div class="space-y-1">${stopsHtml}</div>
+            <div class="text-[11px] font-bold text-[#7A6E5F] mb-2.5">🗺️ 当日地图打卡顺序</div>
+            <div>${stopsHtml}</div>
           </div>
 
-          <div class="mt-4 pt-3 border-t border-dashed border-[#E5DAC8] space-y-2 text-xs">
-            <div class="p-2.5 rounded-xl bg-[#F4EFE6]/70 border border-[#E5DAC8]">
-              <span class="font-bold text-[#4A6470]">🚆 交通建议：</span>
-              <span class="text-[#3A3128]">${item.transport || '待填写'}</span>
+          ${getDayNotesArray(d).length > 0 ? `
+            <div class="mt-4 pt-3 border-t border-dashed border-[#E5DAC8] space-y-2 text-xs">
+              ${getDayNotesArray(d).map(n => `
+                <div class="p-2.5 rounded-xl bg-[#F4EFE6]/70 border border-[#E5DAC8]">
+                  ${n.label ? `<b>${n.label}：</b>` : ''}${n.content}
+                </div>
+              `).join('')}
             </div>
-            <div class="p-2.5 rounded-xl bg-[#F4EFE6]/70 border border-[#E5DAC8]">
-              <span class="font-bold text-[#3A3128]">💰 当日预算：</span>
-              <span class="text-[#7A6E5F]">${dayCostSummary}</span>
-            </div>
-            <div class="p-2.5 rounded-xl bg-[#FFFCF7] border border-dashed border-[#D5C6AE] text-[#3A3128] leading-relaxed">
-              💡 <b>导览贴士：</b>${item.tip || '待填写'}
-            </div>
-          </div>
+          ` : ''}
         </div>
       `;
 
-      dayPageContentEl.querySelector('.page-edit-btn').addEventListener('click', () => openEditModal(idx));
+      document.getElementById('page-edit-btn').onclick = () => openEditModal(idx);
 
-      // 切换「高德地图 / 自定义」
-      dayPageContentEl.querySelectorAll('.leg-provider-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const legIdx = Number(btn.dataset.leg);
-          const leg = getLeg(item, legIdx);
-          leg.provider = btn.dataset.provider;
-          saveDaysToStorage();
-          renderDayPage(idx);
-          if (budgetChartInstance) renderBudgetChart();
-        });
-      });
-
-      // 自定义输入实时保存并更新预算账本
-      dayPageContentEl.querySelectorAll('.leg-custom-input').forEach(inp => {
-        inp.addEventListener('input', () => {
-          const legIdx = Number(inp.dataset.leg);
-          const field = inp.dataset.field;
-          const leg = getLeg(item, legIdx);
-          leg[field] = inp.value;
-          saveDaysToStorage();
-          if (field === 'customCost' && budgetChartInstance) {
-            renderBudgetChart();
-          }
-        });
-      });
-
-      // 高德交通方式切换
       dayPageContentEl.querySelectorAll('.leg-mode-btn').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          const legIdx = Number(btn.dataset.leg);
-          const mode = btn.dataset.mode;
-          const leg = getLeg(item, legIdx);
-          leg.mode = mode;
-          saveDaysToStorage();
+        btn.onclick = () => {
+          const li = btn.dataset.leg;
+          if (!d.legs[li]) d.legs[li] = { mode: 'amap', amapMode: 'car', customType: '✈️ 飞机', customTime: '', customCost: '' };
+          d.legs[li].mode = btn.dataset.mode;
+          saveData();
           renderDayPage(idx);
-          try {
-            const res = await fetchAmapRouteInfo(stops[legIdx], stops[legIdx + 1], mode);
-            if (res) {
-              leg.distance = res.distance;
-              leg.duration = res.duration;
-              saveDaysToStorage();
-              renderDayPage(idx);
-              showToast(`✅ 已更新：${res.distance} · ${res.duration}`);
-            } else {
-              showToast('⚠️ 暂未查到该方式路线');
-            }
-          } catch (e) {
-            showToast('⚠️ 高德测算失败，请稍后重试');
-          }
-        });
+          renderBudget();
+        };
       });
 
-      // 手动实时测算
-      dayPageContentEl.querySelectorAll('.leg-fetch-btn').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          const legIdx = Number(btn.dataset.leg);
-          const leg = getLeg(item, legIdx);
-          btn.textContent = '测算中...';
-          btn.disabled = true;
-          try {
-            const res = await fetchAmapRouteInfo(stops[legIdx], stops[legIdx + 1], leg.mode || 'car');
-            if (res) {
-              leg.distance = res.distance;
-              leg.duration = res.duration;
-              saveDaysToStorage();
-              renderDayPage(idx);
-              showToast(`✅ 已测算：${res.distance} · ${res.duration}`);
-            } else {
-              showToast('⚠️ 未获取到路线信息');
-            }
-          } catch (e) {
-            showToast('⚠️ 高德测算失败，请检查网络');
-          } finally {
-            btn.textContent = '🔄 实时测算';
-            btn.disabled = false;
+      // 高德实时测算函数（驾车 / 公交 / 骑行 / 步行）
+      async function calcAmapLeg(li, forceMode) {
+        const s1 = stops[Number(li)], s2 = stops[Number(li) + 1];
+        if (!s1 || !s2 || !s1.coord || !s2.coord) return;
+        if (!d.legs[li]) d.legs[li] = { mode: 'amap', amapMode: 'car', amapCache: {} };
+        const leg = d.legs[li];
+        const m = forceMode || leg.amapMode || 'car';
+        leg.amapMode = m;
+        if (!leg.amapCache) leg.amapCache = {};
+        const resEl = dayPageContentEl.querySelector(`.leg-amap-res[data-leg="${li}"]`);
+        if (resEl) resEl.textContent = '测算中...';
+
+        const origin = `${s1.coord[1]},${s1.coord[0]}`;
+        const dest = `${s2.coord[1]},${s2.coord[0]}`;
+        let url = '';
+        if (m === 'car') url = `https://restapi.amap.com/v3/direction/driving?origin=${origin}&destination=${dest}&key=${AMAP_WEB_KEY}`;
+        else if (m === 'walk') url = `https://restapi.amap.com/v3/direction/walking?origin=${origin}&destination=${dest}&key=${AMAP_WEB_KEY}`;
+        else if (m === 'ride') url = `https://restapi.amap.com/v4/direction/bicycling?origin=${origin}&destination=${dest}&key=${AMAP_WEB_KEY}`;
+        else if (m === 'bus') url = `https://restapi.amap.com/v3/direction/transit/integrated?origin=${origin}&destination=${dest}&city=北京&key=${AMAP_WEB_KEY}`;
+
+        const fmtDist = (meter) => {
+          const v = Number(meter) || 0;
+          return v >= 1000 ? `${(v / 1000).toFixed(1)} 公里` : `${Math.round(v)} 米`;
+        };
+        const fmtDur = (sec) => {
+          const mins = Math.max(1, Math.round((Number(sec) || 0) / 60));
+          return mins >= 60 ? `${Math.floor(mins / 60)}小时${mins % 60 ? (mins % 60) + '分' : ''}` : `${mins}分钟`;
+        };
+
+        try {
+          const resp = await fetch(url);
+          const data = await resp.json();
+          let text = '暂未获取到路线（远距离建议用「自定义」）';
+          if (m === 'ride' && data.data && data.data.paths && data.data.paths[0]) {
+            const p = data.data.paths[0];
+            text = `🚲 约 ${fmtDist(p.distance)} · ${fmtDur(p.duration)}`;
+          } else if (m === 'bus' && data.route && data.route.transits && data.route.transits[0]) {
+            const t = data.route.transits[0];
+            text = `🚌 约 ${fmtDist(t.distance || data.route.distance)} · ${fmtDur(t.duration)}`;
+          } else if (data.route && data.route.paths && data.route.paths[0]) {
+            const p = data.route.paths[0];
+            const icon = m === 'car' ? '🚗' : '🚶';
+            text = `${icon} 约 ${fmtDist(p.distance)} · ${fmtDur(p.duration)}`;
           }
+          leg.amapCache[m] = text;
+          saveData();
+          if (resEl) resEl.textContent = text;
+        } catch (err) {
+          if (resEl) resEl.textContent = '测算失败，可点右侧「高德导航」查看';
+        }
+      }
+
+      dayPageContentEl.querySelectorAll('.leg-amap-mode-btn').forEach(btn => {
+        btn.onclick = () => {
+          const li = btn.dataset.leg;
+          const m = btn.dataset.amode;
+          if (!d.legs[li]) d.legs[li] = { mode: 'amap', amapMode: m, amapCache: {} };
+          d.legs[li].amapMode = m;
+          saveData();
+          renderDayPage(idx);
+          calcAmapLeg(li, m);
+        };
+      });
+
+      dayPageContentEl.querySelectorAll('.leg-calc-btn').forEach(btn => {
+        btn.onclick = () => calcAmapLeg(btn.dataset.leg);
+      });
+
+      ['type', 'time', 'cost'].forEach(field => {
+        dayPageContentEl.querySelectorAll(`.leg-custom-${field}`).forEach(inp => {
+          inp.oninput = () => {
+            const li = inp.dataset.leg;
+            if (!d.legs[li]) d.legs[li] = { mode: 'custom', customType: '', customTime: '', customCost: '' };
+            d.legs[li][field === 'type' ? 'customType' : (field === 'time' ? 'customTime' : 'customCost')] = inp.value;
+            saveData();
+            if (field === 'cost') renderBudget();
+          };
         });
       });
 
       pageDotsEl.innerHTML = TIMELINE_DAYS.map((_, i) => `
-        <button data-goto="${i}" title="Day ${i + 1}" class="w-2.5 h-2.5 rounded-full shrink-0 transition-all" style="background:${i === idx ? ACTIVE_DAY_COLOR : '#D5C6AE'}; transform: scale(${i === idx ? '1.3' : '1'});"></button>
+        <button data-goto="${i}" class="w-2 h-2 rounded-full shrink-0" style="background:${i === idx ? '#D96B27' : '#D5C6AE'};"></button>
       `).join('');
-      pageDotsEl.querySelectorAll('button').forEach(b => {
-        b.addEventListener('click', () => renderDayPage(Number(b.dataset.goto)));
-      });
+      pageDotsEl.querySelectorAll('button').forEach(b => b.onclick = () => renderDayPage(Number(b.dataset.goto)));
 
       focusDayOnMap(idx);
     }
 
     function setTimelineMode(mode) {
+      timelineMode = mode;
       const isPage = mode === 'page';
       timelineEl.classList.toggle('hidden', isPage);
       pageViewEl.classList.toggle('hidden', !isPage);
       pageIndicator.classList.toggle('hidden', !isPage);
-      if (isPage) {
-        modePageBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FFFCF7] text-[#D96B27] shadow-sm transition-all';
-        modeListBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#7A6E5F] hover:text-[#3A3128] transition-all';
-        renderDayPage(currentDayIdx);
-      } else {
-        modeListBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FFFCF7] text-[#3A3128] shadow-sm transition-all';
-        modePageBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#7A6E5F] hover:text-[#3A3128] transition-all';
-        dayRouteLayer.clearLayers();
-        renderDayTabsBar(-1);
-      }
+      modePageBtn.className = isPage ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FFFCF7] text-[#D96B27] shadow-sm' : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#7A6E5F]';
+      modeListBtn.className = !isPage ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FFFCF7] text-[#3A3128] shadow-sm' : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#7A6E5F]';
+      if (isPage) renderDayPage(currentDayIdx);
+      else { renderTimelineList(); renderOverviewLayer(); }
     }
 
-    modeListBtn.addEventListener('click', () => setTimelineMode('list'));
-    modePageBtn.addEventListener('click', () => setTimelineMode('page'));
-    prevDayBtn.addEventListener('click', () => { if (currentDayIdx > 0) renderDayPage(currentDayIdx - 1); });
-    nextDayBtn.addEventListener('click', () => { if (currentDayIdx < TIMELINE_DAYS.length - 1) renderDayPage(currentDayIdx + 1); });
-
-    function renderTimelineList() {
-      timelineEl.innerHTML = '';
-      TIMELINE_DAYS.forEach((item, idx) => {
-        const dayCostTotal = (Number(item.costHotel) || 0) + (Number(item.costFood) || 0) + (Number(item.costTicket) || 0);
-        const dayCostSummary = dayCostTotal > 0
-          ? `住宿 ¥${Number(item.costHotel) || 0} · 餐饮 ¥${Number(item.costFood) || 0} · 门票 ¥${Number(item.costTicket) || 0}`
-          : (item.budget || '待填写');
-
-        const card = document.createElement('div');
-        card.className = 'cursor-pointer rounded-2xl border-2 border-[#E5DAC8] bg-[#FFFCF7] hover:shadow-md transition-all p-3.5 relative';
-        card.style.borderLeftWidth = '5px';
-        card.style.borderLeftColor = OVERVIEW_COLOR;
-        card.innerHTML = `
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded-lg text-[#FFFCF7] text-[11px] font-bold" style="background:${OVERVIEW_COLOR}">Day ${idx + 1}</span>
-              ${item.date ? `<span class="text-xs font-bold text-[#7A6E5F]">${item.date}</span>` : ''}
-            </div>
-            <div class="flex items-center gap-1.5">
-              <span class="stamp-tag" style="color:${OVERVIEW_COLOR}; background:${OVERVIEW_COLOR}12;">${item.stamp || '自由行'}</span>
-              <button type="button" class="edit-day-btn px-2 py-0.5 rounded-lg bg-[#F4EFE6] border border-[#E5DAC8] text-[11px] font-bold text-[#3A3128] hover:border-[#D96B27] hover:text-[#D96B27] transition-all">✏️ 编辑</button>
-            </div>
-          </div>
-          <div class="font-extrabold text-sm text-[#3A3128] mt-1.5">${item.title}</div>
-          <div class="text-xs text-[#7A6E5F] mt-1 leading-relaxed">${item.route}</div>
-          <div class="mt-2 pt-2 border-t border-dashed border-[#E5DAC8] flex flex-col gap-0.5 text-[11px]">
-            <div class="font-semibold text-[#4A6470]">🚆 ${item.transport || '待填写'}</div>
-            <div class="text-[#7A6E5F]">💰 ${dayCostSummary}</div>
-          </div>
-        `;
-        card.querySelector('.edit-day-btn').addEventListener('click', (e) => {
-          e.stopPropagation();
-          openEditModal(idx);
-        });
-        card.addEventListener('click', () => {
-          currentDayIdx = idx;
-          setTimelineMode('page');
-        });
-        timelineEl.appendChild(card);
-      });
-    }
+    modeListBtn.onclick = () => { currentView = 'overview'; renderDayTabsBar(); setTimelineMode('list'); };
+    modePageBtn.onclick = () => { currentView = currentDayIdx; renderDayTabsBar(); setTimelineMode('page'); };
+    prevDayBtn.onclick = () => { if (currentDayIdx > 0) renderDayPage(currentDayIdx - 1); };
+    nextDayBtn.onclick = () => { if (currentDayIdx < TIMELINE_DAYS.length - 1) renderDayPage(currentDayIdx + 1); };
 
     // =========================================================================
-    // 5. 编辑弹窗 + 内嵌地图选点器
+    // 5. 编辑弹窗、高德搜索联想下拉框、内嵌地图标点（十字准星）
     // =========================================================================
     const editModal = document.getElementById('edit-modal');
     const editStopsContainer = document.getElementById('edit-stops-container');
     let editingIdx = 0;
-    let inlinePickerMap = null;
-    let inlinePickerCoord = [35.0, 105.0];
-    let inlinePickerHostIdx = -1;
 
-    function destroyInlinePicker() {
-      if (inlinePickerMap) {
-        inlinePickerMap.remove();
-        inlinePickerMap = null;
-      }
-      const oldBox = document.getElementById('inline-picker-box');
-      if (oldBox) oldBox.remove();
-      inlinePickerHostIdx = -1;
-    }
-
-    function openInlinePickerForRow(row, rowIdx) {
-      destroyInlinePicker();
-      inlinePickerHostIdx = rowIdx;
-      const latInput = row.querySelector('.stop-lat');
-      const lngInput = row.querySelector('.stop-lng');
-      const nameInput = row.querySelector('.stop-name');
-      const lat = parseFloat(latInput.value) || 35.0;
-      const lng = parseFloat(lngInput.value) || 105.0;
-      inlinePickerCoord = [lat, lng];
-
-      const box = document.createElement('div');
-      box.id = 'inline-picker-box';
-      box.className = 'mt-2 p-2 rounded-xl border border-[#D96B27]/40 bg-[#FFFCF7] space-y-2';
-      box.innerHTML = `
-        <div id="inline-search-results" class="hidden max-h-36 overflow-y-auto custom-scroll space-y-1 bg-[#F4EFE6]/60 border border-[#E5DAC8] rounded-lg p-1"></div>
-        <div class="relative rounded-lg overflow-hidden border border-[#E5DAC8] h-[165px]">
-          <div id="inline-picker-map" class="w-full h-full"></div>
-          <div class="picker-pin-overlay text-2xl">📍</div>
-        </div>
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <span id="inline-picker-coord" class="text-[11px] font-mono text-[#7A6E5F]">${inlinePickerCoord[0].toFixed(4)}, ${inlinePickerCoord[1].toFixed(4)}</span>
-          <div class="flex items-center gap-1.5">
-            <button id="inline-picker-close" type="button" class="px-2.5 py-1 rounded-lg bg-[#F4EFE6] border border-[#E5DAC8] text-[11px] font-bold text-[#7A6E5F] hover:text-[#3A3128]">收起</button>
-            <button id="inline-picker-confirm" type="button" class="px-3 py-1 rounded-lg bg-[#D96B27] text-[#FFFCF7] text-[11px] font-bold hover:opacity-90">✅ 确认该位置</button>
+    function createStopRowHtml(stop, idx) {
+      const coord = stop.coord || [39.9042, 116.4074];
+      return `
+        <div class="stop-edit-row p-3 rounded-xl border border-[#E5DAC8] bg-[#F4EFE6]/45 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-[#4A6470] text-[#FFFCF7] text-[10px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+            <div class="relative flex-1">
+              <input type="text" class="stop-name w-full px-2.5 py-1.5 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7]" value="${(stop.name || '').replace(/"/g, '&quot;')}" placeholder="地点名称（支持高德联想）" />
+              <div class="stop-suggest hidden absolute left-0 right-0 top-full mt-1 z-50 bg-[#FFFCF7] border border-[#E5DAC8] rounded-xl shadow-lg max-h-48 overflow-y-auto divide-y divide-[#F4EFE6]"></div>
+            </div>
+            <button type="button" class="pick-coord-btn px-2 py-1.5 rounded-lg bg-[#D96B27]/10 text-[#D96B27] font-bold shrink-0 hover:bg-[#D96B27] hover:text-[#FFFCF7]">📍 选点</button>
+            <button type="button" class="del-stop-btn px-2 py-1.5 rounded-lg bg-[#C0483D]/10 text-[#C0483D] font-bold shrink-0 hover:bg-[#C0483D] hover:text-[#FFFCF7]">×</button>
+          </div>
+          <input type="text" class="stop-desc w-full px-2.5 py-1.5 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7]" value="${(stop.desc || '').replace(/"/g, '&quot;')}" placeholder="简短描述或玩法（选填）" />
+          <div class="grid grid-cols-2 gap-2">
+            <input type="number" step="0.0001" class="stop-lat px-2.5 py-1 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7] font-mono text-[11px]" value="${coord[0]}" placeholder="纬度 lat" />
+            <input type="number" step="0.0001" class="stop-lng px-2.5 py-1 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7] font-mono text-[11px]" value="${coord[1]}" placeholder="经度 lng" />
           </div>
         </div>
       `;
-      row.appendChild(box);
-
-      const zoomLevel = (inlinePickerCoord[0] === 35.0 && inlinePickerCoord[1] === 105.0) ? 4 : 13;
-      inlinePickerMap = L.map('inline-picker-map', { zoomControl: true }).setView(inlinePickerCoord, zoomLevel);
-      L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', {
-        subdomains: '1234', maxZoom: 18
-      }).addTo(inlinePickerMap);
-      setTimeout(() => inlinePickerMap && inlinePickerMap.invalidateSize(), 80);
-
-      inlinePickerMap.on('move', () => {
-        const c = inlinePickerMap.getCenter();
-        inlinePickerCoord = [c.lat, c.lng];
-        const coordEl = document.getElementById('inline-picker-coord');
-        if (coordEl) coordEl.textContent = `${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}`;
-      });
-
-      box.querySelector('#inline-picker-close').addEventListener('click', destroyInlinePicker);
-      box.querySelector('#inline-picker-confirm').addEventListener('click', () => {
-        latInput.value = inlinePickerCoord[0].toFixed(4);
-        lngInput.value = inlinePickerCoord[1].toFixed(4);
-        showToast('✅ 已确认该景点位置');
-        destroyInlinePicker();
-      });
-
-      const q = nameInput.value.trim();
-      if (q && q !== '新景点') {
-        runInlineSearch(q, row);
-      }
     }
 
-    async function runInlineSearch(q, row) {
-      const box = document.getElementById('inline-search-results');
-      if (!box) return;
-      box.innerHTML = '<div class="text-[11px] text-[#7A6E5F] p-1">搜索中...</div>';
-      box.classList.remove('hidden');
-      try {
-        const res = await fetch(`https://restapi.amap.com/v3/place/text?keywords=${encodeURIComponent(q)}&offset=6&key=${DEFAULT_AMAP_KEY}`);
-        const data = await res.json();
-        const pois = data.pois || [];
-        if (pois.length === 0) {
-          box.innerHTML = '<div class="text-[11px] text-[#7A6E5F] p-1">未找到相关地点，试试拖动下方地图准星选点</div>';
-          return;
-        }
-        box.innerHTML = pois.map(p => {
-          const [lng, lat] = p.location.split(',').map(Number);
-          return `<button type="button" data-name="${p.name}" data-lat="${lat}" data-lng="${lng}" class="w-full text-left px-2 py-1.5 rounded-lg hover:bg-[#FFFCF7] text-[11px] flex justify-between gap-2">
-            <span class="font-bold text-[#3A3128] truncate">${p.name}</span>
-            <span class="text-[#7A6E5F] shrink-0">${p.cityname || p.adname || ''}</span>
-          </button>`;
-        }).join('');
-        box.querySelectorAll('button').forEach(b => {
-          b.addEventListener('click', () => {
-            const lat = Number(b.dataset.lat);
-            const lng = Number(b.dataset.lng);
-            inlinePickerCoord = [lat, lng];
-            if (inlinePickerMap) inlinePickerMap.setView([lat, lng], 15);
-            row.querySelector('.stop-name').value = b.dataset.name;
-            row.querySelector('.stop-lat').value = lat.toFixed(4);
-            row.querySelector('.stop-lng').value = lng.toFixed(4);
-            box.classList.add('hidden');
-            showToast(`✅ 已定位到「${b.dataset.name}」`);
-          });
-        });
-      } catch (e) {
-        box.innerHTML = '<div class="text-[11px] text-[#D96B27] p-1">搜索失败，请直接拖动地图选点</div>';
-      }
+    function createNoteRowHtml(note) {
+      return `
+        <div class="note-edit-row flex items-center gap-1.5">
+          <input type="text" class="note-label w-24 shrink-0 px-2.5 py-1.5 rounded-lg border border-[#E5DAC8] bg-[#FBF7F0]" value="${(note.label || '').replace(/"/g, '&quot;')}" placeholder="标签 如贴士" />
+          <input type="text" class="note-content flex-1 px-2.5 py-1.5 rounded-lg border border-[#E5DAC8] bg-[#FBF7F0]" value="${(note.content || '').replace(/"/g, '&quot;')}" placeholder="输入备注内容" />
+          <button type="button" class="del-note-btn px-2 py-1 rounded-lg bg-[#D96B27]/10 text-[#D96B27] font-bold hover:bg-[#D96B27] hover:text-[#FFFCF7]">×</button>
+        </div>
+      `;
     }
 
-    function renderEditStops(stops) {
-      destroyInlinePicker();
-      editStopsContainer.innerHTML = '';
-      stops.forEach((s, i) => {
-        const row = document.createElement('div');
-        row.className = 'stop-edit-row p-2.5 rounded-xl border-2 border-[#E5DAC8] bg-[#F4EFE6]/40 space-y-1.5 transition-all';
-        row.innerHTML = `
-          <div class="flex items-center gap-2">
-            <span class="w-5 h-5 rounded-full bg-[#4A6470] text-[#FFFCF7] text-[10px] font-bold flex items-center justify-center shrink-0">${i + 1}</span>
-            <input type="text" class="stop-name flex-1 px-2.5 py-1.5 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7] font-bold text-[#3A3128] focus:outline-none focus:border-[#D96B27]" value="${s.name || ''}" placeholder="输入地点名称后点右侧选点/搜索" />
-            <button type="button" class="open-inline-picker-btn px-2.5 py-1.5 rounded-lg bg-[#D96B27]/10 border border-[#D96B27]/25 text-[#D96B27] text-[11px] font-bold hover:bg-[#D96B27] hover:text-[#FFFCF7] transition-all shrink-0">📍 选点</button>
-            <button type="button" class="remove-stop-btn w-7 h-7 rounded-lg bg-[#D96B27]/10 text-[#D96B27] font-bold hover:bg-[#D96B27] hover:text-[#FFFCF7] shrink-0">×</button>
-          </div>
-          <input type="text" class="stop-desc w-full px-2.5 py-1 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7] text-[#7A6E5F]" value="${s.desc || ''}" placeholder="简短描述/玩法" />
-          <div class="grid grid-cols-2 gap-2">
-            <input type="number" step="0.0001" class="stop-lat px-2 py-1 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7] font-mono text-[11px]" value="${s.coord ? s.coord[0] : 35.0}" />
-            <input type="number" step="0.0001" class="stop-lng px-2 py-1 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7] font-mono text-[11px]" value="${s.coord ? s.coord[1] : 105.0}" />
-          </div>
-        `;
-        row.querySelector('.open-inline-picker-btn').addEventListener('click', () => {
-          openInlinePickerForRow(row, i);
-        });
-        row.querySelector('.stop-name').addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            openInlinePickerForRow(row, i);
-          }
-        });
-        let searchTimer = null;
-        row.querySelector('.stop-name').addEventListener('input', (e) => {
-          const val = e.target.value.trim();
-          clearTimeout(searchTimer);
-          if (!val) {
-            const box = document.getElementById('inline-search-results');
-            if (box) box.classList.add('hidden');
-            return;
-          }
-          searchTimer = setTimeout(() => {
-            if (inlinePickerHostIdx !== i || !document.getElementById('inline-picker-box')) {
-              openInlinePickerForRow(row, i);
-            } else {
-              runInlineSearch(val, row);
-            }
-          }, 420);
-        });
-        row.querySelector('.remove-stop-btn').addEventListener('click', () => {
-          if (inlinePickerHostIdx === i) destroyInlinePicker();
-          row.remove();
-        });
-        editStopsContainer.appendChild(row);
+    function bindNoteDeleteBtns() {
+      document.querySelectorAll('#edit-notes-container .del-note-btn').forEach(btn => {
+        btn.onclick = () => btn.closest('.note-edit-row').remove();
       });
     }
 
     function openEditModal(idx) {
       editingIdx = idx;
-      const item = TIMELINE_DAYS[idx];
+      const d = TIMELINE_DAYS[idx];
       document.getElementById('edit-modal-title').textContent = `✏️ 编辑 Day ${idx + 1} 行程`;
-      document.getElementById('edit-date').value = item.date || '';
-      document.getElementById('edit-stamp').value = item.stamp || '';
-      document.getElementById('edit-title').value = item.title || '';
-      document.getElementById('edit-route').value = item.route || '';
-      document.getElementById('edit-transport').value = item.transport || '';
-      document.getElementById('edit-budget').value = item.budget || '';
-      document.getElementById('edit-cost-hotel').value = item.costHotel || '';
-      document.getElementById('edit-cost-food').value = item.costFood || '';
-      document.getElementById('edit-cost-ticket').value = item.costTicket || '';
-      document.getElementById('edit-tip').value = item.tip || '';
-      renderEditStops(item.stops || []);
+      document.getElementById('edit-date').value = d.date || '';
+      document.getElementById('edit-stamp').value = d.stamp || '';
+      document.getElementById('edit-title').value = (d.title && !d.title.includes('点击「✏️ 编辑」开始规划')) ? d.title : '';
+      document.getElementById('edit-route').value = (d.route && !d.route.startsWith('暂未添加路线') && d.route !== '待规划') ? d.route : '';
+      const notesArr = getDayNotesArray(d);
+      document.getElementById('edit-notes-container').innerHTML = notesArr.map(n => createNoteRowHtml(n)).join('');
+      bindNoteDeleteBtns();
+      editStopsContainer.innerHTML = (d.stops || []).map((s, i) => createStopRowHtml(s, i)).join('');
+      bindStopDeleteBtns();
+      bindStopPickBtns();
+      bindStopSuggest();
       editModal.classList.remove('hidden');
     }
 
-    function closeEditModal() {
-      destroyInlinePicker();
-      editModal.classList.add('hidden');
+    function bindStopDeleteBtns() {
+      editStopsContainer.querySelectorAll('.del-stop-btn').forEach(btn => {
+        btn.onclick = () => btn.closest('.stop-edit-row').remove();
+      });
     }
 
-    document.getElementById('close-edit-modal').addEventListener('click', closeEditModal);
-    document.getElementById('cancel-edit-btn').addEventListener('click', closeEditModal);
+    function bindStopSuggest() {
+      editStopsContainer.querySelectorAll('.stop-edit-row').forEach(row => {
+        const inp = row.querySelector('.stop-name');
+        const box = row.querySelector('.stop-suggest');
+        if (!inp || !box || inp.dataset.suggestBound) return;
+        inp.dataset.suggestBound = '1';
+        let timer = null;
+        inp.addEventListener('input', () => {
+          const kw = inp.value.trim();
+          clearTimeout(timer);
+          if (!kw) { box.classList.add('hidden'); return; }
+          timer = setTimeout(async () => {
+            try {
+              const res = await fetch(`https://restapi.amap.com/v3/assistant/inputtips?key=${AMAP_WEB_KEY}&keywords=${encodeURIComponent(kw)}&datatype=poi`);
+              const data = await res.json();
+              const tips = (data.tips || []).filter(t => t.location && typeof t.location === 'string' && t.location.includes(','));
+              if (tips.length === 0) {
+                box.innerHTML = `<div class="px-3 py-2 text-[11px] text-[#7A6E5F]">未找到匹配地点，可换个关键词或点右侧「📍 选点」</div>`;
+                box.classList.remove('hidden');
+                return;
+              }
+              box.innerHTML = tips.slice(0, 8).map(t => `
+                <button type="button" class="suggest-item w-full text-left px-3 py-2 hover:bg-[#F4EFE6]" data-name="${(t.name || '').replace(/"/g, '&quot;')}" data-loc="${t.location}">
+                  <div class="text-xs font-bold text-[#3A3128]">${t.name || ''}</div>
+                  <div class="text-[10px] text-[#7A6E5F] truncate">${t.district || ''}${t.address && typeof t.address === 'string' ? ' · ' + t.address : ''}</div>
+                </button>
+              `).join('');
+              box.classList.remove('hidden');
+              box.querySelectorAll('.suggest-item').forEach(item => {
+                item.addEventListener('mousedown', (e) => {
+                  e.preventDefault();
+                  const [lng, lat] = item.dataset.loc.split(',').map(Number);
+                  inp.value = item.dataset.name;
+                  row.querySelector('.stop-lat').value = lat.toFixed(4);
+                  row.querySelector('.stop-lng').value = lng.toFixed(4);
+                  box.classList.add('hidden');
+                  showToast(`📍 已选中：${item.dataset.name}`);
+                });
+              });
+            } catch (e) { box.classList.add('hidden'); }
+          }, 260);
+        });
+        inp.addEventListener('blur', () => setTimeout(() => box.classList.add('hidden'), 180));
+      });
+    }
 
-    document.getElementById('add-stop-btn').addEventListener('click', () => {
-      const currentRows = [...editStopsContainer.querySelectorAll('.stop-edit-row')].map(r => ({
-        name: r.querySelector('.stop-name').value.trim(),
-        desc: r.querySelector('.stop-desc').value.trim(),
-        coord: [parseFloat(r.querySelector('.stop-lat').value) || 35.0, parseFloat(r.querySelector('.stop-lng').value) || 105.0]
-      }));
-      currentRows.push({ name: '', desc: '', coord: [35.0, 105.0] });
-      renderEditStops(currentRows);
-      const allRows = editStopsContainer.querySelectorAll('.stop-edit-row');
-      const lastRow = allRows[allRows.length - 1];
-      if (lastRow) {
-        lastRow.querySelector('.stop-name').focus();
-        openInlinePickerForRow(lastRow, allRows.length - 1);
+    // 内嵌地图选点弹窗
+    let pickerMap = null;
+    let activePickRow = null;
+    const pickerModal = document.getElementById('picker-modal');
+
+    function bindStopPickBtns() {
+      editStopsContainer.querySelectorAll('.pick-coord-btn').forEach(btn => {
+        btn.onclick = () => {
+          activePickRow = btn.closest('.stop-edit-row');
+          const lat = parseFloat(activePickRow.querySelector('.stop-lat').value) || 39.9042;
+          const lng = parseFloat(activePickRow.querySelector('.stop-lng').value) || 116.4074;
+          pickerModal.classList.remove('hidden');
+          setTimeout(() => {
+            if (!pickerMap) {
+              pickerMap = L.map('picker-map').setView([lat, lng], 12);
+              L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', { subdomains: '1234', maxZoom: 18 }).addTo(pickerMap);
+              pickerMap.on('move', () => {
+                const c = pickerMap.getCenter();
+                document.getElementById('picker-coord-text').textContent = `lat: ${c.lat.toFixed(4)}, lng: ${c.lng.toFixed(4)}`;
+              });
+            } else {
+              pickerMap.setView([lat, lng], 12);
+            }
+            pickerMap.invalidateSize();
+            const c = pickerMap.getCenter();
+            document.getElementById('picker-coord-text').textContent = `lat: ${c.lat.toFixed(4)}, lng: ${c.lng.toFixed(4)}`;
+          }, 100);
+        };
+      });
+    }
+
+    document.getElementById('close-picker-btn').onclick = () => pickerModal.classList.add('hidden');
+    document.getElementById('confirm-picker-btn').onclick = () => {
+      if (pickerMap && activePickRow) {
+        const c = pickerMap.getCenter();
+        activePickRow.querySelector('.stop-lat').value = c.lat.toFixed(4);
+        activePickRow.querySelector('.stop-lng').value = c.lng.toFixed(4);
+        showToast(`✅ 已回填坐标 (${c.lat.toFixed(4)}, ${c.lng.toFixed(4)})`);
+        pickerModal.classList.add('hidden');
       }
-    });
-
-    document.getElementById('save-edit-btn').addEventListener('click', () => {
-      const item = TIMELINE_DAYS[editingIdx];
-      item.date = document.getElementById('edit-date').value.trim();
-      item.stamp = document.getElementById('edit-stamp').value.trim() || '自由行';
-      const rawTitle = document.getElementById('edit-title').value.trim();
-      const rawRoute = document.getElementById('edit-route').value.trim();
-      item.transport = document.getElementById('edit-transport').value.trim() || '待填写';
-      item.budget = document.getElementById('edit-budget').value.trim() || '待填写';
-      item.costHotel = Number(document.getElementById('edit-cost-hotel').value) || 0;
-      item.costFood = Number(document.getElementById('edit-cost-food').value) || 0;
-      item.costTicket = Number(document.getElementById('edit-cost-ticket').value) || 0;
-      item.tip = document.getElementById('edit-tip').value.trim() || '待填写';
-
-      const newStops = [...editStopsContainer.querySelectorAll('.stop-edit-row')].map(r => ({
-        name: r.querySelector('.stop-name').value.trim(),
-        desc: r.querySelector('.stop-desc').value.trim(),
-        coord: [parseFloat(r.querySelector('.stop-lat').value) || 35.0, parseFloat(r.querySelector('.stop-lng').value) || 105.0]
-      })).filter(s => s.name);
-
-      // 尽量保留已填写的 legs 自定义数据
-      const oldLegs = Array.isArray(item.legs) ? item.legs : [];
-      item.stops = newStops;
-      item.legs = newStops.length > 1 ? newStops.slice(0, -1).map((_, i) => oldLegs[i] || null).filter(Boolean) : [];
-
-      const stopNames = newStops.map(s => s.name);
-      if (stopNames.length > 0 && (!rawRoute || rawRoute.includes('暂未添加路线') || rawRoute.includes('点击编辑'))) {
-        item.route = stopNames.join(' → ');
-      } else {
-        item.route = rawRoute || (stopNames.length > 0 ? stopNames.join(' → ') : '暂未添加路线 · 点击编辑或使用地图搜索选点');
-      }
-
-      if (stopNames.length > 0 && (!rawTitle || rawTitle.includes('点击「✏️ 编辑」'))) {
-        item.title = stopNames.length === 1 ? stopNames[0] : `${stopNames[0]} → ${stopNames[stopNames.length - 1]}`;
-      } else {
-        item.title = rawTitle || `Day ${editingIdx + 1} 行程`;
-      }
-
-      saveDaysToStorage();
+    };
+    document.getElementById('add-note-row-btn').onclick = () => {
+      document.getElementById('edit-notes-container').insertAdjacentHTML('beforeend', createNoteRowHtml({ label: '', content: '' }));
+      bindNoteDeleteBtns();
+    };
+    document.getElementById('add-stop-btn').onclick = () => {
+      const idx = editStopsContainer.querySelectorAll('.stop-edit-row').length;
+      editStopsContainer.insertAdjacentHTML('beforeend', createStopRowHtml({ name: '', desc: '', coord: [39.9042, 116.4074] }, idx));
+      bindStopDeleteBtns(); bindStopPickBtns(); bindStopSuggest();
+    };
+    document.getElementById('close-edit-modal').onclick = () => editModal.classList.add('hidden');
+    document.getElementById('cancel-edit-btn').onclick = () => editModal.classList.add('hidden');
+    document.getElementById('save-edit-btn').onclick = () => {
+      const d = TIMELINE_DAYS[editingIdx];
+      d.date = document.getElementById('edit-date').value.trim();
+      d.stamp = document.getElementById('edit-stamp').value.trim();
+      d.title = document.getElementById('edit-title').value.trim();
+      d.route = document.getElementById('edit-route').value.trim();
+      const notes = [];
+      document.querySelectorAll('#edit-notes-container .note-edit-row').forEach(r => {
+        const label = r.querySelector('.note-label').value.trim();
+        const content = r.querySelector('.note-content').value.trim();
+        if (label || content) notes.push({ label, content });
+      });
+      d.notes = notes;
+      const stops = [];
+      editStopsContainer.querySelectorAll('.stop-edit-row').forEach(r => {
+        const name = r.querySelector('.stop-name').value.trim();
+        const desc = r.querySelector('.stop-desc').value.trim();
+        const lat = parseFloat(r.querySelector('.stop-lat').value);
+        const lng = parseFloat(r.querySelector('.stop-lng').value);
+        if (name || (!isNaN(lat) && !isNaN(lng))) {
+          stops.push({ name: name || '未命名景点', desc, coord: [isNaN(lat) ? 39.9042 : lat, isNaN(lng) ? 116.4074 : lng] });
+        }
+      });
+      d.stops = stops;
+      saveData();
+      editModal.classList.add('hidden');
+      renderDayTabsBar();
       renderTimelineList();
-      renderOverviewLayer();
-      renderDayTabsBar(!pageViewEl.classList.contains('hidden') ? editingIdx : -1);
-      updateHeaderBadge();
-      if (budgetChartInstance) renderBudgetChart();
-      if (!pageViewEl.classList.contains('hidden')) {
-        renderDayPage(editingIdx);
-      } else {
-        safeFlyToBounds(getAllOverviewPoints(), { padding: [55, 55], maxZoom: 12, duration: 0.7 });
-      }
-      closeEditModal();
-      showToast('💾 已保存并同步更新预算账本！');
-    });
+      if (timelineMode === 'page') renderDayPage(editingIdx); else renderOverviewLayer();
+      renderBudget();
+      showToast('✅ 行程已保存并更新地图');
+    };
 
-    document.getElementById('delete-day-btn').addEventListener('click', () => {
-      if (TIMELINE_DAYS.length <= 1) {
-        showToast('⚠️ 至少保留一天行程');
-        return;
-      }
+    document.getElementById('delete-day-btn').onclick = () => {
+      if (TIMELINE_DAYS.length <= 1) { showToast('至少保留 1 天行程'); return; }
       TIMELINE_DAYS.splice(editingIdx, 1);
       currentDayIdx = Math.max(0, Math.min(currentDayIdx, TIMELINE_DAYS.length - 1));
-      saveDaysToStorage();
-      renderTimelineList();
-      renderOverviewLayer();
-      renderDayTabsBar(-1);
-      updateHeaderBadge();
-      if (budgetChartInstance) renderBudgetChart();
-      setTimelineMode('list');
-      safeFlyToBounds(getAllOverviewPoints(), { padding: [55, 55], maxZoom: 12, duration: 0.7 });
-      closeEditModal();
-      showToast('🗑️ 已删除该天行程');
-    });
+      saveData(); editModal.classList.add('hidden');
+      updateHeaderBadge(); renderDayTabsBar(); renderTimelineList();
+      if (timelineMode === 'page') renderDayPage(currentDayIdx); else renderOverviewLayer();
+      renderBudget();
+    };
 
-    document.getElementById('add-day-btn').addEventListener('click', () => {
-      const nextNum = TIMELINE_DAYS.length + 1;
+    document.getElementById('add-day-btn').onclick = () => {
       TIMELINE_DAYS.push({
-        day: `D${nextNum}`,
-        date: '',
-        stamp: '自由行',
-        title: `Day ${nextNum} 行程（点击「✏️ 编辑」开始规划）`,
-        route: '暂未添加路线 · 点击编辑或使用地图搜索选点',
-        transport: '待填写',
-        budget: '待填写',
-        costHotel: 0,
-        costFood: 0,
-        costTicket: 0,
-        stops: [],
-        legs: [],
-        tip: '待填写'
+        date: '', stamp: '自由行', title: '',
+        route: '', notes: [], stops: [], legs: {}
       });
-      saveDaysToStorage();
-      renderTimelineList();
-      renderDayTabsBar(-1);
-      updateHeaderBadge();
-      showToast(`➕ 已新增 Day ${nextNum}`);
-    });
+      saveData(); updateHeaderBadge(); renderDayTabsBar(); renderTimelineList(); renderBudget();
+      openEditModal(TIMELINE_DAYS.length - 1);
+    };
 
-    document.getElementById('reset-data-btn').addEventListener('click', () => {
-      TIMELINE_DAYS.length = 0;
-      JSON.parse(JSON.stringify(DEFAULT_DAYS)).forEach(d => TIMELINE_DAYS.push(d));
-      currentDayIdx = 0;
-      saveDaysToStorage();
-      renderTimelineList();
-      renderOverviewLayer();
-      renderDayTabsBar(-1);
-      updateHeaderBadge();
-      if (budgetChartInstance) renderBudgetChart();
-      setTimelineMode('list');
-      safeFlyToBounds([], {});
-      showToast('↺ 已重置为空白起点');
-    });
-
-    // 导出旅游手册分页图片
-    const exportImgModal = document.getElementById('export-img-modal');
-    const closeExportImgModal = () => exportImgModal.classList.add('hidden');
-    document.getElementById('export-img-btn').addEventListener('click', () => exportImgModal.classList.remove('hidden'));
-    document.getElementById('close-export-img-modal').addEventListener('click', closeExportImgModal);
-    document.getElementById('cancel-export-img-btn').addEventListener('click', closeExportImgModal);
-
-    function waitMs(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
-
-    async function captureGuidePage(fileName, fmt, pageLabel) {
-      const target = document.querySelector('main');
-      const rawCanvas = await html2canvas(target, {
-        useCORS: true, allowTaint: false, scale: 2, backgroundColor: '#FBF7F0',
-        ignoreElements: (el) => el.id === 'toast' || el.id === 'edit-modal' || el.id === 'export-img-modal'
-      });
-      const headerH = 96, footerH = 64;
-      const out = document.createElement('canvas');
-      out.width = rawCanvas.width;
-      out.height = rawCanvas.height + headerH + footerH;
-      const ctx = out.getContext('2d');
-      ctx.fillStyle = '#FBF7F0';
-      ctx.fillRect(0, 0, out.width, out.height);
-      ctx.fillStyle = '#FFFCF7';
-      ctx.fillRect(0, 0, out.width, headerH);
-      ctx.strokeStyle = '#E5DAC8';
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(0, headerH); ctx.lineTo(out.width, headerH); ctx.stroke();
-      ctx.fillStyle = '#3A3128';
-      ctx.font = 'bold 34px system-ui, -apple-system, sans-serif';
-      ctx.fillText(titleEl.textContent.trim() || '旅行手绘导览图', 48, 58);
-      ctx.fillStyle = '#D96B27';
-      ctx.font = 'bold 26px system-ui, -apple-system, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText(pageLabel, out.width - 48, 56);
-      ctx.textAlign = 'left';
-      ctx.drawImage(rawCanvas, 0, headerH);
-      ctx.fillStyle = '#7A6E5F';
-      ctx.font = '22px system-ui, -apple-system, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(`旅行手绘导览图 · ${pageLabel}`, out.width / 2, headerH + rawCanvas.height + 40);
-      const ext = fmt === 'jpeg' ? 'jpg' : 'png';
-      const mime = fmt === 'jpeg' ? 'image/jpeg' : 'image/png';
-      const link = document.createElement('a');
-      link.download = `${fileName}.${ext}`;
-      link.href = out.toDataURL(mime, 0.92);
-      link.click();
+    // =========================================================================
+    // 6. 预算小账本（自动汇总自定义大交通 + 跨天均摊 + 双视角）
+    // =========================================================================
+    function refreshLedgerDaySelectors() {
+      const startEl = document.getElementById('lg-day-start');
+      const endEl = document.getElementById('lg-day-end');
+      if (startEl && endEl) {
+        if (!startEl.value) startEl.value = '1';
+        if (!endEl.value) endEl.value = String(TIMELINE_DAYS.length || 1);
+      }
     }
 
-    document.getElementById('confirm-export-img-btn').addEventListener('click', async () => {
-      const fmt = document.querySelector('input[name="export-fmt"]:checked').value;
-      const scope = document.querySelector('input[name="export-scope"]:checked').value;
-      const baseName = titleEl.textContent.trim() || '旅行手绘导览图';
-      const totalPages = TIMELINE_DAYS.length + 1;
-      const btn = document.getElementById('confirm-export-img-btn');
-      btn.disabled = true; btn.textContent = '导出中...';
-      closeExportImgModal();
-      const wasPageMode = !pageViewEl.classList.contains('hidden');
-      const prevIdx = currentDayIdx;
-      try {
-        if (scope === 'current') {
-          const label = wasPageMode ? `第 ${currentDayIdx + 1} 天 · ${TIMELINE_DAYS[currentDayIdx].title}` : '行程总览页';
-          const suffix = wasPageMode ? `Day${currentDayIdx + 1}` : '总览';
-          await captureGuidePage(`${baseName}_${suffix}`, fmt, label);
-          showToast(`✅ 已导出 ${suffix}.${fmt === 'jpeg' ? 'jpg' : 'png'}`);
-        } else {
-          setTimelineMode('list'); renderDayTabsBar(-1);
-          safeFlyToBounds(getAllOverviewPoints(), { padding: [55, 55], maxZoom: 12, duration: 0.1 });
-          await waitMs(700);
-          await captureGuidePage(`${baseName}_00_总览`, fmt, `总览页 (1 / ${totalPages})`);
-          await waitMs(350);
-          for (let i = 0; i < TIMELINE_DAYS.length; i++) {
-            const pNum = i + 2;
-            setTimelineMode('page'); renderDayPage(i);
-            await waitMs(750);
-            await captureGuidePage(`${baseName}_0${i + 1}_Day${i + 1}`, fmt, `Day ${i + 1} (${pNum} / ${totalPages})`);
-            await waitMs(350);
+    function getAllBudgetEntries() {
+      const entries = [];
+      // 1) 自动提取两点间自定义大交通费用
+      TIMELINE_DAYS.forEach((d, dIdx) => {
+        const stops = d.stops || [];
+        Object.keys(d.legs || {}).forEach(k => {
+          const leg = d.legs[k];
+          const cost = parseFloat(leg.customCost);
+          if (leg.mode === 'custom' && cost > 0) {
+            const from = stops[k]?.name || '起点';
+            const to = stops[Number(k) + 1]?.name || '终点';
+            entries.push({
+              id: `auto_${dIdx}_${k}`, auto: true, cat: 'transport',
+              title: `${leg.customType || '自定义交通'}：${from} → ${to}`,
+              amount: cost, scope: 'single', dayIdx: dIdx, startIdx: dIdx, endIdx: dIdx
+            });
           }
-          currentDayIdx = prevIdx;
-          if (wasPageMode) { setTimelineMode('page'); renderDayPage(prevIdx); }
-          else { setTimelineMode('list'); renderDayTabsBar(-1); safeFlyToBounds(getAllOverviewPoints(), { padding: [55, 55], maxZoom: 12, duration: 0.2 }); }
-          showToast(`✅ 已导出整套 ${totalPages} 页旅游手册！`);
-        }
-      } catch (err) {
-        showToast('⚠️ 导出失败，请稍后重试');
-      } finally {
-        btn.disabled = false; btn.textContent = '开始导出';
+        });
+      });
+      // 2) 手动录入的账本项
+      LEDGER.forEach(item => entries.push(Object.assign({ auto: false }, item)));
+      return entries;
+    }
+
+    function renderBudget() {
+      refreshLedgerDaySelectors();
+      const entries = getAllBudgetEntries();
+      const sums = { transport: 0, stay: 0, food: 0, ticket: 0 };
+      let total = 0;
+      entries.forEach(e => { sums[e.cat] = (sums[e.cat] || 0) + Number(e.amount || 0); total += Number(e.amount || 0); });
+      document.getElementById('budget-total-amount').textContent = `¥${total.toFixed(total % 1 ? 2 : 0)}`;
+
+      // 环形图
+      const ctx = document.getElementById('budgetChart').getContext('2d');
+      if (budgetChartInstance) budgetChartInstance.destroy();
+      const chartData = total > 0
+        ? [sums.transport, sums.stay, sums.food, sums.ticket]
+        : [1, 1, 1, 1];
+      budgetChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['大交通', '住宿', '餐饮', '门票与体验'],
+          datasets: [{
+            data: chartData,
+            backgroundColor: ['#4A6470', '#D96B27', '#2B6E7D', '#7A6E5F'],
+            borderWidth: 2, borderColor: '#FFFCF7'
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { display: false } } }
+      });
+
+      // 分类进度条
+      document.getElementById('budget-breakdown-list').innerHTML = Object.keys(CAT_META).map(k => {
+        const m = CAT_META[k];
+        const v = sums[k] || 0;
+        const pct = total > 0 ? Math.round((v / total) * 100) : 0;
+        return `
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-bold">
+              <span>${m.icon} ${m.label}</span>
+              <span>¥${v.toFixed(v % 1 ? 2 : 0)} <span class="text-[#7A6E5F] font-normal">(${pct}%)</span></span>
+            </div>
+            <div class="w-full h-2 bg-[#F4EFE6] rounded-full overflow-hidden">
+              <div class="h-full rounded-full" style="width:${pct}%;background:${m.color};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 账本明细列表
+      const listEl = document.getElementById('ledger-items-list');
+      if (entries.length === 0) {
+        listEl.innerHTML = `<div class="p-3 rounded-xl bg-[#F4EFE6]/60 text-center text-[#7A6E5F]">还没有记账，点上方「+ 记一笔」或在两点间「自定义」填费用</div>`;
+      } else {
+        listEl.innerHTML = entries.map(e => {
+          const m = CAT_META[e.cat] || CAT_META.transport;
+          const scopeLabel = e.scope === 'all' ? '全程均摊' : (e.scope === 'range' ? `Day ${e.startIdx + 1}~${e.endIdx + 1}均摊` : `Day ${e.dayIdx + 1}`);
+          return `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-[#E5DAC8] bg-[#FFFCF7]">
+              <div class="min-w-0">
+                <div class="font-bold text-[#3A3128] truncate">${m.icon} ${e.title}</div>
+                <div class="text-[10px] text-[#7A6E5F]">${scopeLabel}${e.auto ? ' · 自动汇总' : ''}</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-extrabold text-[#3A3128]">¥${Number(e.amount).toFixed(e.amount % 1 ? 2 : 0)}</span>
+                ${!e.auto ? `<button class="del-ledger-btn text-[#C0483D] font-bold px-1" data-id="${e.id}">×</button>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+        listEl.querySelectorAll('.del-ledger-btn').forEach(btn => {
+          btn.onclick = () => {
+            LEDGER = LEDGER.filter(x => x.id !== btn.dataset.id);
+            saveData(); renderBudget();
+          };
+        });
       }
+
+      // 按日开销视角（自动分摊）
+      const dayPanel = document.getElementById('budget-day-panel');
+      dayPanel.innerHTML = TIMELINE_DAYS.map((d, di) => {
+        let dayTotal = 0;
+        const details = [];
+        entries.forEach(e => {
+          let share = 0;
+          if (e.scope === 'all') share = e.amount / TIMELINE_DAYS.length;
+          else if (e.scope === 'single' && e.dayIdx === di) share = e.amount;
+          else if (e.scope === 'range' && di >= e.startIdx && di <= e.endIdx) {
+            const cnt = Math.max(1, e.endIdx - e.startIdx + 1);
+            share = e.amount / cnt;
+          }
+          if (share > 0) {
+            dayTotal += share;
+            const m = CAT_META[e.cat] || CAT_META.transport;
+            details.push(`<div class="flex justify-between text-[11px] text-[#7A6E5F]"><span>${m.icon} ${e.title}${e.scope !== 'single' ? ' (均摊)' : ''}</span><span>¥${share.toFixed(2)}</span></div>`);
+          }
+        });
+        return `
+          <div class="rounded-2xl border border-[#E5DAC8] bg-[#FFFCF7] p-3 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-[#3A3128]">Day ${di + 1}${d.date ? ' · ' + d.date : ''}</span>
+              <span class="text-sm font-extrabold text-[#D96B27]">¥${dayTotal.toFixed(2)}</span>
+            </div>
+            <div class="space-y-1 pt-1 border-t border-dashed border-[#E5DAC8]">
+              ${details.length ? details.join('') : '<div class="text-[11px] text-[#7A6E5F]">当天暂无分摊费用</div>'}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('budget-view-cat').onclick = () => {
+      budgetView = 'cat';
+      document.getElementById('budget-cat-panel').classList.remove('hidden');
+      document.getElementById('budget-day-panel').classList.add('hidden');
+      document.getElementById('budget-view-cat').className = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-[#FFFCF7] text-[#3A3128] shadow-sm';
+      document.getElementById('budget-view-day').className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-[#7A6E5F]';
+    };
+    document.getElementById('budget-view-day').onclick = () => {
+      budgetView = 'day';
+      document.getElementById('budget-cat-panel').classList.add('hidden');
+      document.getElementById('budget-day-panel').classList.remove('hidden');
+      document.getElementById('budget-view-day').className = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-[#FFFCF7] text-[#3A3128] shadow-sm';
+      document.getElementById('budget-view-cat').className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-[#7A6E5F]';
+    };
+    document.getElementById('toggle-ledger-form-btn').onclick = () => {
+      refreshLedgerDaySelectors();
+      document.getElementById('ledger-form').classList.toggle('hidden');
+    };
+    document.getElementById('cancel-ledger-btn').onclick = () => document.getElementById('ledger-form').classList.add('hidden');
+    document.getElementById('lg-scope-all').onchange = (e) => {
+      document.getElementById('lg-day-range-wrap').classList.toggle('opacity-40', e.target.checked);
+      document.getElementById('lg-day-range-wrap').classList.toggle('pointer-events-none', e.target.checked);
+    };
+    document.getElementById('save-ledger-btn').onclick = () => {
+      const cat = document.getElementById('lg-cat').value;
+      const amount = parseFloat(document.getElementById('lg-amount').value);
+      const title = document.getElementById('lg-title').value.trim() || CAT_META[cat].label;
+      if (!amount || amount <= 0) { showToast('请输入大于 0 的金额'); return; }
+      const isAll = document.getElementById('lg-scope-all').checked;
+      let startIdx = Math.max(0, (parseInt(document.getElementById('lg-day-start').value, 10) || 1) - 1);
+      let endIdx = Math.max(0, (parseInt(document.getElementById('lg-day-end').value, 10) || (startIdx + 1)) - 1);
+      if (endIdx < startIdx) [startIdx, endIdx] = [endIdx, startIdx];
+      const scope = isAll ? 'all' : (startIdx === endIdx ? 'single' : 'range');
+      LEDGER.push({ id: 'lg_' + Date.now(), cat, title, amount, scope, dayIdx: startIdx, startIdx, endIdx });
+      document.getElementById('lg-amount').value = '';
+      document.getElementById('lg-title').value = '';
+      document.getElementById('lg-scope-all').checked = false;
+      document.getElementById('lg-day-range-wrap').classList.remove('opacity-40', 'pointer-events-none');
+      document.getElementById('ledger-form').classList.add('hidden');
+      saveData(); renderBudget();
+      showToast('✅ 已记入账本并自动分摊');
+    };
+
+    // =========================================================================
+    // 7. 右侧 Tab、头部编辑、分享链接、导入导出、初始化
+    // =========================================================================
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.className = 'tab-btn py-2 rounded-xl text-xs font-semibold text-[#7A6E5F]');
+        btn.className = 'tab-btn py-2 rounded-xl text-xs font-bold bg-[#FFFCF7] text-[#4A6470] shadow-sm border border-[#E5DAC8]';
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+        if (btn.dataset.tab === 'budget') renderBudget();
+      };
     });
 
-    document.getElementById('export-json-btn').addEventListener('click', () => {
-      const payload = { title: titleEl.textContent.trim(), subtitle: subtitleEl.textContent.trim(), notes: notesArea.value, days: TIMELINE_DAYS };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = `${payload.title || '旅行攻略'}.json`; a.click();
-      URL.revokeObjectURL(url);
-      showToast('💾 已导出攻略 JSON 文件');
+    document.getElementById('header-title').onblur = (e) => { META.title = e.target.textContent.trim() || DEFAULT_META.title; saveData(); };
+    document.getElementById('header-subtitle').onblur = (e) => { META.subtitle = e.target.textContent.trim(); saveData(); };
+    document.getElementById('free-notes').oninput = (e) => { META.notes = e.target.value; saveData(); };
+    document.getElementById('add-checklist-btn').onclick = () => {
+      const inp = document.getElementById('new-checklist-input');
+      const text = inp.value.trim();
+      if (!text) return;
+      if (!Array.isArray(META.checklist)) META.checklist = [];
+      META.checklist.push({ id: 'chk_' + Date.now(), text, done: false });
+      inp.value = '';
+      saveData(); renderGlobalChecklist();
+    };
+    document.getElementById('new-checklist-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); document.getElementById('add-checklist-btn').click(); }
     });
 
-    document.getElementById('import-json-input').addEventListener('change', (e) => {
+    document.getElementById('share-btn').onclick = () => {
+      const payload = btoa(unescape(encodeURIComponent(JSON.stringify({ meta: META, days: TIMELINE_DAYS, ledger: LEDGER }))));
+      const url = `${location.origin}${location.pathname}#data=${payload}`;
+      const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('🔗 分享链接已复制到剪贴板'); } catch (e) { showToast('复制失败，请导出 JSON'); }
+      ta.remove();
+    };
+
+    document.getElementById('export-json-btn').onclick = () => {
+      const blob = new Blob([JSON.stringify({ meta: META, days: TIMELINE_DAYS, ledger: LEDGER }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'travel_guide_backup.json'; a.click();
+      showToast('💾 已导出 JSON 攻略文件');
+    };
+
+    document.getElementById('import-json-input').onchange = (e) => {
       const file = e.target.files[0]; if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const data = JSON.parse(reader.result);
-          if (Array.isArray(data.days) && data.days.length > 0) {
-            TIMELINE_DAYS.length = 0; data.days.forEach(d => TIMELINE_DAYS.push(d));
-            if (data.title) titleEl.textContent = data.title;
-            if (data.subtitle) subtitleEl.textContent = data.subtitle;
-            if (typeof data.notes === 'string') { notesArea.value = data.notes; localStorage.setItem(NOTES_STORAGE_KEY, data.notes); }
-            saveMeta(); saveDaysToStorage();
-            currentDayIdx = 0; renderTimelineList(); renderOverviewLayer(); renderDayTabsBar(-1); updateHeaderBadge();
-            if (budgetChartInstance) renderBudgetChart();
-            safeFlyToBounds(getAllOverviewPoints(), { padding: [55, 55], maxZoom: 12 });
-            showToast('📂 导入成功！');
-          } else { showToast('⚠️ 文件格式不正确'); }
-        } catch (err) { showToast('⚠️ 解析 JSON 失败'); }
+          const parsed = JSON.parse(reader.result);
+          if (parsed && Array.isArray(parsed.days) && parsed.days.length > 0) {
+            META = Object.assign({}, DEFAULT_META, parsed.meta || {});
+            TIMELINE_DAYS = parsed.days;
+            LEDGER = Array.isArray(parsed.ledger) ? parsed.ledger : [];
+            currentDayIdx = 0; currentView = 'overview';
+            saveData(); updateHeaderBadge(); renderDayTabsBar(); renderTimelineList(); renderOverviewLayer(); renderBudget();
+            showToast('📂 导入攻略成功');
+          }
+        } catch (err) { showToast('JSON 格式有误'); }
       };
       reader.readAsText(file);
-    });
+      e.target.value = '';
+    };
 
-    // 分享链接
-    const shareModal = document.getElementById('share-link-modal');
-    const shareTextarea = document.getElementById('share-link-textarea');
-    const shareLenEl = document.getElementById('share-link-len');
-    document.getElementById('close-share-modal').addEventListener('click', () => shareModal.classList.add('hidden'));
-
-    document.getElementById('share-link-btn').addEventListener('click', () => {
-      const payload = { title: titleEl.textContent.trim(), subtitle: subtitleEl.textContent.trim(), notes: notesArea.value, days: TIMELINE_DAYS };
-      const fullUrl = `${window.location.href.split('#')[0]}#data=${encodePayloadToHash(payload)}`;
-      shareTextarea.value = fullUrl;
-      shareLenEl.textContent = `链接长度：${fullUrl.length} 字符`;
-      shareModal.classList.remove('hidden');
-      shareTextarea.select();
-      try { document.execCommand('copy'); showToast('🔗 专属分享链接已生成并复制！'); } catch (e) {}
-    });
-
-    document.getElementById('copy-share-link-btn').addEventListener('click', () => {
-      shareTextarea.select();
-      try { document.execCommand('copy'); showToast('✅ 已复制到剪贴板！'); } catch (e) {}
-    });
-
-    document.getElementById('shorten-link-btn').addEventListener('click', async () => {
-      const btn = document.getElementById('shorten-link-btn');
-      const longUrl = shareTextarea.value.trim();
-      if (!longUrl || longUrl.startsWith('https://is.gd/') || longUrl.startsWith('https://tinyurl.com/')) return;
-      btn.disabled = true; btn.textContent = '转换中...';
+    document.getElementById('export-img-btn').onclick = async () => {
+      showToast('正在生成导览图...');
       try {
-        let shortUrl = '';
-        try {
-          const res = await fetch(`https://is.gd/create.php?format=json&url=${encodeURIComponent(longUrl)}`);
-          const data = await res.json();
-          if (data && data.shorturl) shortUrl = data.shorturl;
-        } catch (e) {}
-        if (!shortUrl) {
-          const res2 = await fetch(`https://tinyurl.com/api-create.php?url=${encodeURIComponent(longUrl)}`);
-          const text = (await res2.text()).trim();
-          if (text.startsWith('http')) shortUrl = text;
-        }
-        if (shortUrl) {
-          shareTextarea.value = shortUrl;
-          shareLenEl.textContent = `短链已生成（${shortUrl.length} 字符）`;
-          shareTextarea.select();
-          try { document.execCommand('copy'); } catch (e) {}
-          showToast('⚡ 短链接已生成并复制！');
-        } else { showToast('⚠️ 短链接口暂不可用，请先用原长链接'); }
-      } catch (err) { showToast('⚠️ 转换失败，原长链接仍可直接用'); }
-      finally { btn.disabled = false; btn.textContent = '⚡ 转短链接'; }
-    });
+        const canvas = await html2canvas(document.getElementById('right-panel'), { scale: 2, backgroundColor: '#FBF7F0' });
+        const a = document.createElement('a'); a.href = canvas.toDataURL('image/png'); a.download = 'travel_guide.png'; a.click();
+        showToast('🖼️ 图片已导出');
+      } catch (e) { showToast('导出图片失败'); }
+    };
 
-    // =========================================================================
-    // 6. 预算小账本（自动汇总大交通、住宿、餐饮、门票与体验）
-    // =========================================================================
-    function computeBudgetTotals() {
-      let transport = 0, hotel = 0, food = 0, ticket = 0;
-      TIMELINE_DAYS.forEach(d => {
-        hotel += Number(d.costHotel) || 0;
-        food += Number(d.costFood) || 0;
-        ticket += Number(d.costTicket) || 0;
-        (d.legs || []).forEach(leg => {
-          if (leg && leg.provider === 'custom') {
-            transport += Number(leg.customCost) || 0;
-          }
-        });
-      });
-      return {
-        transport: Math.round(transport * 100) / 100,
-        hotel: Math.round(hotel * 100) / 100,
-        food: Math.round(food * 100) / 100,
-        ticket: Math.round(ticket * 100) / 100
-      };
-    }
+    document.getElementById('reset-all-btn').onclick = () => {
+      localStorage.removeItem(STORAGE_KEY);
+      location.hash = '';
+      META = JSON.parse(JSON.stringify(DEFAULT_META));
+      TIMELINE_DAYS = JSON.parse(JSON.stringify(DEFAULT_DAYS));
+      LEDGER = JSON.parse(JSON.stringify(DEFAULT_LEDGER));
+      currentDayIdx = 0; currentView = 'overview';
+      updateHeaderBadge(); renderDayTabsBar(); renderTimelineList(); renderOverviewLayer(); renderBudget();
+      showToast('↺ 已重置为空白模板');
+    };
 
-    function renderBudgetChart() {
-      const totals = computeBudgetTotals();
-      const grandTotal = totals.transport + totals.hotel + totals.food + totals.ticket;
-      document.getElementById('budget-total-text').textContent =
-        grandTotal > 0 ? `总计：¥${grandTotal.toLocaleString()}（由各天行程实时汇总）` : '总计：¥0（请在行程中填写预算数字）';
-
-      const items = [
-        { label: '大交通', value: totals.transport, color: '#4A6470', note: '由两点间「自定义交通」费用自动汇总' },
-        { label: '住宿', value: totals.hotel, color: '#D96B27', note: '由各天「编辑 → 住宿 (¥)」自动汇总' },
-        { label: '餐饮', value: totals.food, color: '#2B6E7D', note: '由各天「编辑 → 餐饮 (¥)」自动汇总' },
-        { label: '门票与体验', value: totals.ticket, color: '#7A6E5F', note: '由各天「编辑 → 门票与体验 (¥)」自动汇总' }
-      ];
-
-      const chartData = grandTotal > 0 ? items.map(i => i.value) : [35, 30, 20, 15];
-      const ctx = document.getElementById('budgetChart').getContext('2d');
-      if (budgetChartInstance) {
-        budgetChartInstance.data.datasets[0].data = chartData;
-        budgetChartInstance.update();
-      } else {
-        budgetChartInstance = new Chart(ctx, {
-          type: 'doughnut',
-          data: {
-            labels: items.map(d => d.label),
-            datasets: [{
-              data: chartData,
-              backgroundColor: items.map(d => d.color),
-              borderWidth: 3,
-              borderColor: '#FFFCF7',
-              hoverOffset: 8
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '60%',
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                callbacks: {
-                  label: (c) => grandTotal > 0 ? ` ¥${items[c.dataIndex].value} (${Math.round(items[c.dataIndex].value / grandTotal * 100)}%)` : ' 暂未录入金额'
-                }
-              }
-            }
-          }
-        });
-      }
-
-      const listEl = document.getElementById('budget-breakdown-list');
-      listEl.innerHTML = '';
-      items.forEach(d => {
-        const pct = grandTotal > 0 ? Math.round((d.value / grandTotal) * 100) : 0;
-        const row = document.createElement('div');
-        row.className = 'space-y-1';
-        row.innerHTML = `
-          <div class="flex justify-between items-center text-xs">
-            <span class="font-bold text-[#3A3128] flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-full" style="background:${d.color};"></span>
-              ${d.label}
-            </span>
-            <span class="font-extrabold text-[#3A3128]">${d.value > 0 ? `¥${d.value.toLocaleString()} (${pct}%)` : '待填写'}</span>
-          </div>
-          <div class="w-full h-2.5 bg-[#F4EFE6] border border-[#E5DAC8] rounded-full overflow-hidden">
-            <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%;background:${d.color};"></div>
-          </div>
-          <div class="text-[11px] text-[#7A6E5F]">${d.note}</div>
-        `;
-        listEl.appendChild(row);
-      });
-    }
-
-    // =========================================================================
-    // 7. 启动渲染
-    // =========================================================================
+    // 启动初始化
+    loadData();
+    updateHeaderBadge();
+    renderDayTabsBar();
     renderTimelineList();
     renderOverviewLayer();
-    renderDayTabsBar(-1);
-    updateHeaderBadge();
-    if (loadedFromShareLink) {
-      showToast('🔗 已自动从专属链接加载完整攻略！');
-    }
-    setTimeout(() => {
-      safeFlyToBounds(getAllOverviewPoints(), { padding: [55, 55], maxZoom: 12, duration: 0.7 });
-    }, 250);
+    renderBudget();
   </script>
 </body>
 </html>
