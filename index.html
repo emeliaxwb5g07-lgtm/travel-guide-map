@@ -581,9 +581,10 @@
 
     function renderTimelineList() {
       timelineEl.innerHTML = TIMELINE_DAYS.map((d, i) => `
-        <div class="day-card rounded-2xl border-2 border-[#E5DAC8] bg-[#FFFCF7] p-3.5 hover:shadow-md transition-all cursor-pointer" style="border-left:5px solid #D96B27;" data-idx="${i}">
+        <div class="day-card rounded-2xl border-2 border-[#E5DAC8] bg-[#FFFCF7] p-3.5 hover:shadow-md transition-all cursor-pointer" style="border-left:5px solid #D96B27;" data-idx="${i}" draggable="true">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
+              <span class="day-drag-handle cursor-grab active:cursor-grabbing text-[#7A6E5F] hover:text-[#3A3128] select-none text-sm leading-none px-0.5 shrink-0" title="按住拖动调整天数顺序">⋮⋮</span>
               <span class="px-2 py-0.5 rounded-lg bg-[#D96B27] text-[#FFFCF7] text-[11px] font-bold">Day ${i + 1}</span>
               <span class="text-xs font-bold text-[#3A3128]">${d.date || ''}</span>
             </div>
@@ -600,11 +601,49 @@
         </div>
       `).join('');
 
+      let draggingDayIdx = null;
+      timelineEl.querySelectorAll('.day-card').forEach(card => {
+        card.addEventListener('dragstart', (e) => {
+          draggingDayIdx = Number(card.dataset.idx);
+          card.classList.add('opacity-50', 'ring-2', 'ring-[#D96B27]');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        card.addEventListener('dragend', () => {
+          card.classList.remove('opacity-50', 'ring-2', 'ring-[#D96B27]');
+          timelineEl.querySelectorAll('.day-card').forEach(c => c.classList.remove('border-[#D96B27]'));
+          draggingDayIdx = null;
+        });
+        card.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          const targetIdx = Number(card.dataset.idx);
+          if (draggingDayIdx === null || draggingDayIdx === targetIdx) return;
+          timelineEl.querySelectorAll('.day-card').forEach(c => c.classList.remove('border-[#D96B27]'));
+          card.classList.add('border-[#D96B27]');
+        });
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          const targetIdx = Number(card.dataset.idx);
+          card.classList.remove('border-[#D96B27]');
+          if (draggingDayIdx === null || draggingDayIdx === targetIdx) return;
+          const [moved] = TIMELINE_DAYS.splice(draggingDayIdx, 1);
+          TIMELINE_DAYS.splice(targetIdx, 0, moved);
+          if (currentView !== 'overview') currentView = targetIdx;
+          currentDayIdx = Math.max(0, Math.min(currentDayIdx, TIMELINE_DAYS.length - 1));
+          saveData();
+          renderDayTabsBar();
+          renderTimelineList();
+          renderOverviewLayer();
+          renderBudget();
+          showToast(`✅ 已调整顺序，已自动更新 Day 1～Day ${TIMELINE_DAYS.length}`);
+        });
+      });
+
       timelineEl.querySelectorAll('.edit-day-inline').forEach(btn => {
         btn.onclick = (e) => { e.stopPropagation(); openEditModal(Number(btn.dataset.edit)); };
       });
       timelineEl.querySelectorAll('.day-card').forEach(card => {
-        card.onclick = () => {
+        card.onclick = (e) => {
+          if (e.target.closest('.day-drag-handle')) return;
           currentDayIdx = Number(card.dataset.idx);
           currentView = currentDayIdx;
           renderDayTabsBar();
@@ -894,9 +933,10 @@
     function createStopRowHtml(stop, idx) {
       const coord = stop.coord || [39.9042, 116.4074];
       return `
-        <div class="stop-edit-row p-3 rounded-xl border border-[#E5DAC8] bg-[#F4EFE6]/45 space-y-2">
+        <div class="stop-edit-row p-3 rounded-xl border border-[#E5DAC8] bg-[#F4EFE6]/45 space-y-2 transition-all" draggable="true">
           <div class="flex items-center gap-2">
-            <span class="w-5 h-5 rounded-full bg-[#4A6470] text-[#FFFCF7] text-[10px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+            <span class="drag-handle cursor-grab active:cursor-grabbing text-[#7A6E5F] hover:text-[#3A3128] select-none text-sm leading-none px-0.5 shrink-0" title="按住拖动调整顺序">⋮⋮</span>
+            <span class="stop-index-badge w-5 h-5 rounded-full bg-[#4A6470] text-[#FFFCF7] text-[10px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
             <div class="relative flex-1">
               <input type="text" class="stop-name w-full px-2.5 py-1.5 rounded-lg border border-[#E5DAC8] bg-[#FFFCF7]" value="${(stop.name || '').replace(/"/g, '&quot;')}" placeholder="地点名称（支持高德联想）" />
               <div class="stop-suggest hidden absolute left-0 right-0 top-full mt-1 z-50 bg-[#FFFCF7] border border-[#E5DAC8] rounded-xl shadow-lg max-h-48 overflow-y-auto divide-y divide-[#F4EFE6]"></div>
@@ -944,15 +984,74 @@
       bindStopDeleteBtns();
       bindStopPickBtns();
       bindStopSuggest();
+      bindStopDragSort();
       editModal.classList.remove('hidden');
+    }
+
+    function updateStopOrderBadges() {
+      editStopsContainer.querySelectorAll('.stop-edit-row').forEach((row, i) => {
+        const badge = row.querySelector('.stop-index-badge');
+        if (badge) badge.textContent = i + 1;
+      });
+    }
+
+    let draggingStopRow = null;
+    function bindStopDragSort() {
+      editStopsContainer.querySelectorAll('.stop-edit-row').forEach(row => {
+        if (row.dataset.dragBound) return;
+        row.dataset.dragBound = '1';
+
+        row.addEventListener('dragstart', (e) => {
+          // 避免在输入框里选中文本时误触发拖拽
+          const tag = document.activeElement?.tagName;
+          if (tag === 'INPUT' || tag === 'TEXTAREA') {
+            e.preventDefault();
+            return;
+          }
+          draggingStopRow = row;
+          row.classList.add('opacity-50', 'ring-2', 'ring-[#D96B27]');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+
+        row.addEventListener('dragend', () => {
+          row.classList.remove('opacity-50', 'ring-2', 'ring-[#D96B27]');
+          draggingStopRow = null;
+          editStopsContainer.querySelectorAll('.stop-edit-row').forEach(r => r.classList.remove('border-[#D96B27]'));
+          updateStopOrderBadges();
+        });
+
+        row.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          if (!draggingStopRow || draggingStopRow === row) return;
+          const rect = row.getBoundingClientRect();
+          const insertAfter = e.clientY > rect.top + rect.height / 2;
+          editStopsContainer.querySelectorAll('.stop-edit-row').forEach(r => r.classList.remove('border-[#D96B27]'));
+          row.classList.add('border-[#D96B27]');
+          if (insertAfter) {
+            row.after(draggingStopRow);
+          } else {
+            row.before(draggingStopRow);
+          }
+        });
+
+        row.addEventListener('drop', (e) => {
+          e.preventDefault();
+          row.classList.remove('border-[#D96B27]');
+          updateStopOrderBadges();
+        });
+      });
     }
 
     function bindStopDeleteBtns() {
       editStopsContainer.querySelectorAll('.del-stop-btn').forEach(btn => {
-        btn.onclick = () => btn.closest('.stop-edit-row').remove();
+        btn.onclick = () => {
+          btn.closest('.stop-edit-row').remove();
+          updateStopOrderBadges();
+        };
       });
     }
 
+    // 绑定地点名称输入联想（高德输入提示 API）
     function bindStopSuggest() {
       editStopsContainer.querySelectorAll('.stop-edit-row').forEach(row => {
         const inp = row.querySelector('.stop-name');
@@ -975,10 +1074,10 @@
                 return;
               }
               box.innerHTML = tips.slice(0, 8).map(t => `
-                <button type="button" class="suggest-item w-full text-left px-3 py-2 hover:bg-[#F4EFE6]" data-name="${(t.name || '').replace(/"/g, '&quot;')}" data-loc="${t.location}">
+                <div class="suggest-item px-3 py-2 hover:bg-[#F4EFE6] cursor-pointer" data-name="${(t.name || '').replace(/"/g, '&quot;')}" data-loc="${t.location}">
                   <div class="text-xs font-bold text-[#3A3128]">${t.name || ''}</div>
-                  <div class="text-[10px] text-[#7A6E5F] truncate">${t.district || ''}${t.address && typeof t.address === 'string' ? ' · ' + t.address : ''}</div>
-                </button>
+                  <div class="text-[10px] text-[#7A6E5F]">${t.district || ''}${t.address && typeof t.address === 'string' ? ' · ' + t.address : ''}</div>
+                </div>
               `).join('');
               box.classList.remove('hidden');
               box.querySelectorAll('.suggest-item').forEach(item => {
@@ -989,20 +1088,23 @@
                   row.querySelector('.stop-lat').value = lat.toFixed(4);
                   row.querySelector('.stop-lng').value = lng.toFixed(4);
                   box.classList.add('hidden');
-                  showToast(`📍 已选中：${item.dataset.name}`);
+                  showToast(`✅ 已填入「${item.dataset.name}」坐标`);
                 });
               });
-            } catch (e) { box.classList.add('hidden'); }
-          }, 260);
+            } catch (err) {
+              box.classList.add('hidden');
+            }
+          }, 300);
         });
-        inp.addEventListener('blur', () => setTimeout(() => box.classList.add('hidden'), 180));
+        inp.addEventListener('blur', () => setTimeout(() => box.classList.add('hidden'), 150));
       });
     }
 
-    // 内嵌地图选点弹窗
+    // 内嵌地图选点弹窗（中心十字准星）
+    const pickerModal = document.getElementById('picker-modal');
+    const pickerCoordText = document.getElementById('picker-coord-text');
     let pickerMap = null;
     let activePickRow = null;
-    const pickerModal = document.getElementById('picker-modal');
 
     function bindStopPickBtns() {
       editStopsContainer.querySelectorAll('.pick-coord-btn').forEach(btn => {
@@ -1013,19 +1115,20 @@
           pickerModal.classList.remove('hidden');
           setTimeout(() => {
             if (!pickerMap) {
-              pickerMap = L.map('picker-map').setView([lat, lng], 12);
-              L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', { subdomains: '1234', maxZoom: 18 }).addTo(pickerMap);
+              pickerMap = L.map('picker-map', { zoomControl: true }).setView([lat, lng], 13);
+              L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', {
+                subdomains: '1234', maxZoom: 18, attribution: '&copy; 高德地图'
+              }).addTo(pickerMap);
               pickerMap.on('move', () => {
                 const c = pickerMap.getCenter();
-                document.getElementById('picker-coord-text').textContent = `lat: ${c.lat.toFixed(4)}, lng: ${c.lng.toFixed(4)}`;
+                pickerCoordText.textContent = `lat: ${c.lat.toFixed(4)}, lng: ${c.lng.toFixed(4)}`;
               });
             } else {
-              pickerMap.setView([lat, lng], 12);
+              pickerMap.invalidateSize();
+              pickerMap.setView([lat, lng], 13);
             }
-            pickerMap.invalidateSize();
-            const c = pickerMap.getCenter();
-            document.getElementById('picker-coord-text').textContent = `lat: ${c.lat.toFixed(4)}, lng: ${c.lng.toFixed(4)}`;
-          }, 100);
+            pickerCoordText.textContent = `lat: ${lat.toFixed(4)}, lng: ${lng.toFixed(4)}`;
+          }, 60);
         };
       });
     }
@@ -1047,7 +1150,7 @@
     document.getElementById('add-stop-btn').onclick = () => {
       const idx = editStopsContainer.querySelectorAll('.stop-edit-row').length;
       editStopsContainer.insertAdjacentHTML('beforeend', createStopRowHtml({ name: '', desc: '', coord: [39.9042, 116.4074] }, idx));
-      bindStopDeleteBtns(); bindStopPickBtns(); bindStopSuggest();
+      bindStopDeleteBtns(); bindStopPickBtns(); bindStopSuggest(); bindStopDragSort();
     };
     document.getElementById('close-edit-modal').onclick = () => editModal.classList.add('hidden');
     document.getElementById('cancel-edit-btn').onclick = () => editModal.classList.add('hidden');
